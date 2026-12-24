@@ -21,6 +21,19 @@ export const watchVoice = (listener: () => void) => {
 };
 export const nowSaying = () => saying;
 
+let meter: AnalyserNode | undefined;
+const wave = new Float32Array(1024);
+/** As loud as speech gets. record.py makes every line equally loud, 20 dB below the limit on average. */
+const LOUD = 0.2;
+
+/** How loud the voice is at this moment, from 0 to 1, to move a mouth. */
+export function loudness(): number {
+  if (!meter || saying === null) return 0;
+  meter.getFloatTimeDomainData(wave);
+  const power = wave.reduce((sum, x) => sum + x * x, 0) / wave.length;
+  return Math.min(Math.sqrt(power) / LOUD, 1);
+}
+
 /** Do this once nobody is speaking, though never before this returns. It returns a way to stop. */
 export function whenQuiet(then: () => void): () => void {
   let waiting = true;
@@ -74,7 +87,12 @@ async function sayNext(wait = 0): Promise<void> {
     const source = context.createBufferSource();
     const volume = context.createGain();
     source.buffer = audio;
-    source.connect(volume).connect(context.destination);
+    if (!meter) {
+      meter = context.createAnalyser();
+      meter.fftSize = wave.length;
+      meter.connect(context.destination);
+    }
+    source.connect(volume).connect(meter);
     source.onended = () => {
       if (mine === turn) void sayNext();
     };

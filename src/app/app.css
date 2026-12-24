@@ -233,7 +233,180 @@ canvas {
   opacity: 0.55;
 }
 
-/* The crew speaks over the radio until their models are ready: no stand-in is ever shown. */
+/* The pets, drawn by petArt.ts. Its sheet is 800 by 900, and so are the numbers here. */
+.touch svg.pet {
+  position: absolute;
+  stroke: none;
+  fill: #000;
+  stroke-linecap: butt;
+  pointer-events: none;
+}
+
+.crew svg.pet {
+  inset: -14% -12%;
+  width: 124%;
+  height: 128%;
+}
+
+/* In the round window of the radio. The ears stand out over its edge. */
+.radio svg.pet {
+  inset: -8% 0 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  clip-path: ellipse(60% 60% at 50% 40%);
+}
+
+.pet .mouth {
+  transform-origin: 400px 480px;
+  transform: scaleY(calc(0.62 + 0.5 * var(--open, 0)));
+}
+
+/* Nova keeps hers shut until she speaks. */
+.pet[data-pet="nova"] .mouth {
+  transform-origin: 400px 498px;
+  transform: scaleY(var(--open, 0));
+}
+
+.pet .lid {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pet .lid {
+    animation: blink 5.3s linear infinite;
+  }
+
+  .pet[data-pet="sophie"] .lid {
+    animation-duration: 4.1s;
+  }
+
+  .pet[data-pet="darcy"] .lid {
+    animation-duration: 6.7s;
+  }
+
+  .pet .tail {
+    transform-origin: 556px 790px;
+    animation: wag 1.9s ease-in-out infinite alternate;
+  }
+
+  .pet[data-talking="true"] .tail {
+    animation-duration: 0.4s;
+  }
+
+  /* Darcy's never stops. */
+  .pet[data-pet="darcy"] .tail {
+    animation-duration: 0.28s;
+  }
+
+  .pet .arm {
+    transform-origin: 510px 620px;
+  }
+
+  .pet[data-pet="nova"] .arm {
+    transform-origin: 290px 640px;
+  }
+
+  .pet[data-talking="true"] .arm {
+    animation: wave 0.32s ease-in-out infinite alternate;
+  }
+
+  .pet[data-talking="true"] .head {
+    transform-origin: 400px 560px;
+    animation: nod 0.7s ease-in-out infinite alternate;
+  }
+
+  .pet[data-talking="true"] .knob {
+    animation: push 0.5s ease-in-out infinite alternate;
+  }
+
+  /* Weightless, each in its own time. */
+  .crew .pet {
+    animation: drift 3.1s ease-in-out infinite alternate;
+  }
+
+  .crew .pet[data-pet="nova"] {
+    animation-duration: 4.3s;
+  }
+
+  .crew .pet[data-pet="darcy"] {
+    animation-duration: 2.6s;
+  }
+
+  .crew {
+    animation: arrive 0.6s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  }
+
+  .radio .pet {
+    animation: peep 0.3s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  }
+}
+
+@keyframes blink {
+  0%,
+  96.9% {
+    opacity: 0;
+  }
+
+  97%,
+  99.6% {
+    opacity: 1;
+  }
+}
+
+@keyframes wag {
+  from {
+    transform: rotate(-5deg);
+  }
+
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes wave {
+  from {
+    transform: rotate(-5deg);
+  }
+
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes nod {
+  from {
+    transform: rotate(-2deg);
+  }
+
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes push {
+  to {
+    transform: translateY(12px);
+  }
+}
+
+@keyframes drift {
+  from {
+    translate: 0 -2.5%;
+  }
+
+  to {
+    translate: 0 2.5%;
+  }
+}
+
+@keyframes peep {
+  from {
+    translate: 0 40%;
+  }
+}
+
+/* It shows who is on it. The professor has only its sign. */
 .radio {
   stroke: var(--voice);
 }

@@ -32,6 +32,8 @@ export const FAR_STAR = 0.22;
 export const FAR_ORION = 0.18;
 /** The way for grown-ups is this wide. It is meant for a grown-up's finger. */
 export const GROWN_UPS = 0.2;
+/** One of the pets at Nova Station. Each looks a little larger than the part that answers. */
+export const PET = 0.19;
 /** Our Moon looks smaller than this too. */
 export const MOON = 0.16;
 /** How far a bell hangs below the orbit. */
@@ -117,6 +119,8 @@ export type Layout = {
   orion: Spot;
   /** The way for grown-ups, at the station. It is as wide as `GROWN_UPS`, and a third as high. */
   grownUps: Spot;
+  /** The pets at the station: Sophie, Nova in the middle, and Darcy. */
+  pets: (index: number) => Spot;
   /** Our Sun from the station, and how its planets are laid out once there. */
   sun: Spot;
   space: Space;
@@ -239,6 +243,7 @@ export const wide: Layout = {
   trappist: { x: 0.42, y: 0.223 },
   orion: { x: 0.48, y: -0.01 },
   grownUps: { x: 0.57, y: -0.34 },
+  pets: (index) => ({ x: (index - 1) * 0.24 - 0.33, y: -0.215 }),
   system: { middle: { x: 0, y: 0.18 }, across: 0.5, down: 0.2, planet: 0.05 },
   line: { start: -0.58, step: 0.0495, middle: -0.115, lane: 0.045, numbers: -0.205 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.36 - 0.08, y: -0.33 }),
@@ -319,6 +324,7 @@ export const tall: Layout = {
   trappist: { x: 0.38, y: 0.37 },
   orion: { x: 0.38, y: 0.12 },
   grownUps: { x: 0.44, y: -0.58 },
+  pets: (index) => ({ x: (index - 1) * 0.29, y: -0.3 }),
   system: { middle: { x: 0, y: 0.31 }, across: 0.49, down: 0.25, planet: 0.052 },
   line: { start: -0.5, step: 0.0435, middle: -0.075, lane: 0.055, numbers: -0.185 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.3, y: -0.33 }),

@@ -59,6 +59,7 @@ import { AtlasButton } from './AtlasButton';
 import { BellControls } from './BellControls';
 import { ClimbControls } from './ClimbControls';
 import { Back, Controls, Touch } from './Controls';
+import { Crew } from './Crew';
 import { GrownUps, GrownUpsButton } from './GrownUps';
 import { bellGame, heightGame, lapGame, soundGame } from './games';
 import { LapControls } from './LapControls';
@@ -530,6 +531,14 @@ export function App() {
               sandbox.visit();
             }}
           />
+          <Crew
+            layout={layout}
+            saying={saying}
+            onTouch={(line) => {
+              called.current = true;
+              speak([line], AFTER_BELLS);
+            }}
+          />
           <GrownUpsButton spot={layout.grownUps} onOpen={openForGrownUps} />
         </>
       )}
@@ -589,6 +598,7 @@ export function App() {
       <Radio
         spot={layout.radio}
         saying={saying}
+        face={atStation ? null : (shown?.who ?? 'nova')}
         onPress={() => {
           called.current = true;
           if (sandbox.open) sandbox.repeat();

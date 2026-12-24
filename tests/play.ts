@@ -20,7 +20,9 @@ export async function brightness(
     width: box.width * part,
     height: box.height * part,
   };
-  const png = await page.screenshot({ clip: middle ?? square });
+  // The pets stand in front of Earth, and would hide that it is not drawn.
+  const style = where === 'below' ? '.crew { visibility: hidden }' : '';
+  const png = await page.screenshot({ clip: middle ?? square, style });
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;

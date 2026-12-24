@@ -31,6 +31,7 @@ PLACES = [
     ("Mars", lambda i: i.startswith("mars-")),
     ("What If, at our Sun", lambda i: i.removeprefix("sun-") in WHAT_IF and i.startswith("sun-")),
     ("The badges", lambda i: i in BADGES),
+    ("The pets at the station", lambda i: i.split("-")[-1] in WHO and i.split("-")[0] in ("hello", "chase", "asleep", "tail")),
     ("The hardest stars", lambda i: i == "short-52" or i.endswith("-exactly-4") or i.startswith("make-") and "-4-from-" in i and "alike" in i),
 ]
 FAMILIES = """

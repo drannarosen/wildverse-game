@@ -36,6 +36,22 @@ export const earthLine = say(
   'professor',
 );
 
+/** What each of the pets says to a touch at Nova Station, in turn. */
+export const petLines = {
+  sophie: [
+    say('hello-sophie', 'Hi! Hi! Hi! You are my favorite pilots!', 'sophie'),
+    say('chase-sophie', 'Look at all these balls! Which one shall we chase?', 'sophie'),
+  ],
+  nova: [
+    say('hello-nova', 'You may scratch behind my ears. Gently.'),
+    say('asleep-nova', 'I was not asleep. I was thinking.'),
+  ],
+  darcy: [
+    say('hello-darcy', 'This button? I have not pressed it. Not yet.', 'darcy'),
+    say('tail-darcy', 'My tail wags all by itself. I cannot stop it!', 'darcy'),
+  ],
+};
+
 /** Before anyone flies. */
 const opening = [
   say('call', 'This is Commander Nova. A star is going out. Darcy?'),
@@ -372,6 +388,7 @@ export const everyLine: Line[] = (() => {
     ...stationLines,
     ...Object.values(moonLines),
     earthLine,
+    ...Object.values(petLines).flat(),
     ...opening,
     ...welcomeBack,
     nearly,

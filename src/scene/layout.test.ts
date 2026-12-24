@@ -32,6 +32,7 @@ import {
   onLine,
   onOrbit,
   orbitOf,
+  PET,
   PIECE,
   PLANET,
   type Spot,
@@ -70,6 +71,7 @@ test('nothing to touch is smaller than 2 cm on an 11-inch iPad, either way up', 
     FAR_PLACE,
     FAR_STAR,
     MOON,
+    PET,
     LOADED,
   );
   for (const [across, down] of [
@@ -132,6 +134,7 @@ describe.each([
       { ...layout.sun, size: FAR_PLACE, name: 'the Sun' },
       { ...layout.orion, size: FAR_ORION, name: 'Orion' },
       { ...layout.grownUps, size: GROWN_UPS, name: 'the way for grown-ups' },
+      ...[0, 1, 2].map((i) => ({ ...layout.pets(i), size: PET, name: `pet ${i}` })),
     ];
     expect(clashes(places)).toEqual([]);
   });
