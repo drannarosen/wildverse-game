@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**",
+      "!pnpm-lock.yaml",
+      "!src/scene/clusters.json",
+      "!src/content/orion*.json",
+      "!src/content/solarSystem.json",
+      "!**/*.md"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "overrides": [
+    {
+      "includes": ["src/game/**", "src/learning/**", "src/physics/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "Game rules stay free of React.",
+                  "react-dom": "Game rules stay free of React.",
+                  "three": "Game rules stay free of Three.js.",
+                  "@react-three/fiber": "Game rules stay free of Three.js."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

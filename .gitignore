@@ -1,0 +1,13 @@
+node_modules/
+dist/
+private/
+test-results/
+playwright-report/
+screenshots/
+.DS_Store
+*.local
+.env*
+*.blend1
+
+# Python
+__pycache__/

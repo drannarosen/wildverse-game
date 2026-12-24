@@ -1,0 +1,26 @@
+{
+  "character": "Captain Sophie",
+  "about": "A 25-pound mini Aussie, border collie and corgi-like mix: red merle, white socks, short legs, a fluffy fox tail. An explorer for whom everything might be a ball. An invented voice, never a copy of a real person.",
+  "briefs": {
+    "breathless": "A young woman with a bright, sunny, breathless voice, always on the edge of a laugh. Quick and eager, her pitch leaping up with excitement, as if she has just run back with wonderful news.",
+    "captain": "A spirited young woman with a clear, warm, ringing voice. A brisk and cheerful captain rounding up her crew: brave, bouncy, kind and just a little bossy.",
+    "plucky": "A small, plucky adventurer with a light, slightly husky voice and a grin in every word. Scrappy, fearless and playful, like the heroine of an animated film."
+  },
+  "lines": [
+    {
+      "id": "call",
+      "shows": "joy",
+      "text": "Captain Sophie, ready for adventure! Is that a star? Is it a ball? Can I chase it?"
+    },
+    {
+      "id": "help",
+      "shows": "a clear instruction for a young child",
+      "text": "Come on, this way! Put four in the star. Then fuse!"
+    },
+    {
+      "id": "praise",
+      "shows": "delight in what a boy did",
+      "text": "You tried again, and it worked! Look how bright it is! Again! Again!"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "character": "Commander Nova",
+  "about": "A gray tabby cat, Supreme Commander, unofficially of the entire universe. An invented voice, never a copy of a real person.",
+  "briefs": {
+    "regal": "A mature woman with a low, velvety voice. Dry, regal and unhurried, with crisp consonants and a faint smile she would never admit to. Calm authority, never harsh.",
+    "deadpan": "A woman in her forties with a smooth, slightly husky alto. Utterly deadpan and faintly bored, with precise, understated delivery and small, well-timed pauses.",
+    "storybook": "An older woman with a rich, warm, resonant voice, like a grand storyteller. Stately and amused, speaking slowly and clearly to children, with affection just beneath the dignity."
+  },
+  "lines": [
+    {
+      "id": "call",
+      "shows": "dry humour",
+      "text": "This is Commander Nova. Darcy has pressed a button. A star is going out. I am not surprised."
+    },
+    {
+      "id": "help",
+      "shows": "a clear instruction for a young child",
+      "text": "Three too many. Look, they escaped. Put five in the star. Then fuse."
+    },
+    {
+      "id": "praise",
+      "shows": "hidden affection",
+      "text": "Grant. Hayes. The star is shining again. I shall pretend I am not impressed."
+    }
+  ]
+}

@@ -1,0 +1,490 @@
+/* Two brothers touching at once must never pinch or scroll the page. */
+* {
+  touch-action: none;
+}
+
+html,
+body,
+#root,
+main {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  background: #04030a;
+  color: #fff6ee;
+  font-family: ui-rounded, system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+canvas {
+  cursor: pointer;
+}
+
+.touch {
+  position: fixed;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* The light of a press, which Controls.tsx lets flare up. */
+.touch::after {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 246 238 / 0.6),
+    rgb(255 246 238 / 0.3) 55%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Only for a screen reader. */
+.unseen {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+}
+
+/* The whole sky of the sandbox answers, under every other button. */
+.field {
+  position: fixed;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+
+.field:focus-visible {
+  outline: 5px solid #fff6ee;
+  outline-offset: -5px;
+}
+
+.date {
+  position: fixed;
+  translate: -50% -50%;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-size: calc(var(--unit) * 0.036);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.date span {
+  display: block;
+  font-size: max(14px, 0.55em);
+  opacity: 0.8;
+}
+
+.date em {
+  display: block;
+  font-size: max(15px, 0.7em);
+  font-style: normal;
+  color: #ffd77a;
+}
+
+.date em[data-real="true"] {
+  color: #8df0b2;
+}
+
+.icon {
+  color: #ffd77a;
+  stroke: currentcolor;
+}
+
+/* A new button glows for a while. */
+.icon .disc {
+  animation: glow 3s ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .icon {
+    animation: arrive 0.6s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
+  }
+}
+
+@keyframes glow {
+  from {
+    fill: rgb(255 215 122 / 0.6);
+  }
+}
+
+@keyframes arrive {
+  from {
+    scale: 0;
+  }
+}
+
+.icon .orbit {
+  stroke-width: 3;
+}
+
+.icon .dot,
+.icon .solid {
+  fill: #ffd77a;
+  stroke: none;
+}
+
+.icon .faint {
+  stroke-width: 3;
+  opacity: 0.6;
+}
+
+.icon .nothing {
+  stroke-width: 4;
+  stroke-dasharray: 7 9;
+}
+
+.icon[data-dim="true"] {
+  opacity: 0.4;
+}
+
+/* What they have found lights up. */
+.found {
+  position: fixed;
+  translate: -50% -50%;
+  overflow: visible;
+  fill: none;
+  stroke: #8f8aa8;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.found .sun {
+  fill: #8f8aa8;
+  stroke: none;
+}
+
+.found[data-found="true"] {
+  stroke: #8df0b2;
+  opacity: 1;
+  filter: drop-shadow(0 0 8px #8df0b2);
+}
+
+.found[data-found="true"] .sun {
+  fill: #ffd97a;
+}
+
+.touch:focus-visible {
+  outline: 5px solid #fff6ee;
+  outline-offset: 4px;
+}
+
+.touch svg {
+  display: block;
+  overflow: visible;
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.touch .disc {
+  fill: #140d2bcc;
+  stroke-width: 3;
+}
+
+.music {
+  stroke: #ffd9a8;
+}
+
+.music ellipse {
+  fill: #ffd9a8;
+  stroke: none;
+}
+
+.music[data-choice="off"] .note {
+  opacity: 0.5;
+}
+
+.back,
+.atlas {
+  color: #bcd2ff;
+  stroke: currentcolor;
+}
+
+.atlas circle:not(.disc) {
+  stroke-width: 2;
+}
+
+.atlas .woken {
+  fill: #fff6ee;
+}
+
+.atlas .asleep {
+  opacity: 0.55;
+}
+
+/* The crew speaks over the radio until their models are ready: no stand-in is ever shown. */
+.radio {
+  stroke: var(--voice);
+}
+
+.radio .heart {
+  fill: var(--voice);
+  stroke: none;
+}
+
+.radio .wave {
+  opacity: 0.35;
+}
+
+.radio:not([data-saying=""]) svg {
+  filter: drop-shadow(0 0 14px var(--voice));
+}
+
+.radio:not([data-saying=""]) .wave {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .radio:not([data-saying=""]) .wave {
+    animation: talk 0.9s ease-in-out infinite alternate;
+  }
+
+  .radio:not([data-saying=""]) .wave:last-child {
+    animation-delay: -0.45s;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .touch[data-wanted="true"] svg {
+    animation: call 0.63s ease-in-out infinite alternate;
+  }
+}
+
+.touch[data-wanted="true"] svg {
+  filter: drop-shadow(0 0 14px currentcolor);
+}
+
+@keyframes call {
+  to {
+    scale: 1.14;
+  }
+}
+
+@keyframes talk {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.no-picture {
+  position: fixed;
+  inset: 40% 0 auto;
+  width: calc(var(--unit) * 0.8);
+  margin: 0 auto;
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(20px, calc(var(--unit) * 0.04), 36px);
+}
+
+.caption {
+  position: fixed;
+  inset: auto 0 max(18px, env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(var(--unit) * var(--caption));
+  z-index: 1;
+  margin: 0 auto;
+  text-align: center;
+  /* Not balanced, or the plate would be wider than the words. */
+  text-wrap: pretty;
+  font-size: clamp(16px, calc(var(--unit) * 0.026), 24px);
+  pointer-events: none;
+}
+
+/* Between the pilots' badges. */
+main:has(.badge) .caption {
+  max-width: calc(var(--unit) * var(--caption-badges));
+}
+
+/* Dark enough behind the words to read them over sunlit clouds. */
+.caption:not(:empty)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -0.4em -1em;
+  border-radius: 1.1em;
+  background: rgb(10 6 26 / 0.74);
+}
+
+.caption b {
+  display: block;
+  font-size: 0.8em;
+}
+
+/* The way in for grown-ups fills up while it is held. */
+.grown-ups {
+  position: fixed;
+  translate: -50% -50%;
+  min-height: 44px;
+  padding: 0.3em 0;
+  overflow: hidden;
+  border: 1.5px solid #a9a3c4;
+  border-radius: 0.8em;
+  background: rgb(10 6 26 / 0.74);
+  color: #e6e1f5;
+  font: inherit;
+  font-size: max(14px, calc(var(--unit) * 0.022));
+  cursor: pointer;
+}
+
+.grown-ups small {
+  display: block;
+  font-size: max(12px, 0.75em);
+}
+
+.grown-ups::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(188 210 255 / 0.4);
+  scale: 0 1;
+  transform-origin: left;
+}
+
+.grown-ups[data-holding="true"]::before {
+  scale: 1;
+  transition: scale 3s linear;
+}
+
+.grown-ups:focus-visible,
+.for-grown-ups :is(button, label):is(:focus-visible, :focus-within) {
+  outline: 4px solid #fff6ee;
+  outline-offset: 3px;
+}
+
+/* A plain page to read, unlike the rest of the game. */
+.for-grown-ups {
+  box-sizing: border-box;
+  width: min(34rem, 92vw);
+  max-height: 94vh;
+  overflow-y: auto;
+  padding: 1.4rem 1.8rem;
+  border: 1.5px solid #a9a3c4;
+  border-radius: 1.2rem;
+  background: #140d2b;
+  color: #fff6ee;
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.for-grown-ups,
+.for-grown-ups * {
+  touch-action: pan-y;
+}
+
+.for-grown-ups::backdrop {
+  background: rgb(4 3 10 / 0.7);
+}
+
+.for-grown-ups h1 {
+  margin: 0;
+  font-size: 1.5em;
+}
+
+.for-grown-ups h2 {
+  margin: 1.2em 0 0;
+  font-size: 1.05em;
+}
+
+.for-grown-ups p,
+.for-grown-ups ol {
+  margin: 0.6em 0;
+}
+
+.for-grown-ups :is(ol, ul) {
+  padding-left: 1.4em;
+}
+
+.for-grown-ups h3 {
+  margin: 1em 0 0;
+  font-size: 1em;
+}
+
+.for-grown-ups ul {
+  margin: 0.3em 0;
+}
+
+.for-grown-ups details {
+  margin: 0.6em 0;
+  padding: 0 1rem;
+  border: 1.5px solid #a9a3c4;
+  border-radius: 0.8em;
+}
+
+.for-grown-ups summary {
+  min-height: 48px;
+  line-height: 48px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.for-grown-ups summary:focus-visible {
+  outline: 4px solid #fff6ee;
+  outline-offset: 3px;
+}
+
+.for-grown-ups .choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.for-grown-ups :is(button, label) {
+  box-sizing: border-box;
+  position: relative;
+  min-height: 48px;
+  padding: 0.6em 1.1em;
+  border: 0;
+  border-radius: 0.8em;
+  background: #ffd77a;
+  color: #140d2b;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.for-grown-ups button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.for-grown-ups .done {
+  background: transparent;
+  color: #fff6ee;
+  box-shadow: inset 0 0 0 1.5px #a9a3c4;
+}
+
+/* Over its label, so that a keyboard and a screen reader find it too. */
+.for-grown-ups input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.for-grown-ups .said {
+  min-height: 1.4em;
+  color: #8df0b2;
+}

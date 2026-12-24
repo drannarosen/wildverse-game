@@ -1,0 +1,26 @@
+{
+  "character": "Professor Anna",
+  "about": "An astrophysicist and director of research, the boys' aunt. Warm and curious; she asks before she tells. An invented voice, not a copy of the real Anna.",
+  "briefs": {
+    "warm": "A woman in her late thirties with a warm, clear, natural voice. Relaxed and encouraging, as if kneeling beside a child at a telescope. Genuinely curious, with a smile in her voice.",
+    "wonder": "A woman with a soft, expressive, slightly breathy voice full of wonder. She slows down for the amazing parts, almost whispering a secret about the universe.",
+    "lively": "A bright, witty scientist with an energetic mezzo voice. Quick, playful and down to earth, clearly in love with stars, and easy for a small child to follow."
+  },
+  "lines": [
+    {
+      "id": "call",
+      "shows": "curiosity",
+      "text": "Hello, pilots. I have been watching this star. It is getting dimmer. What do you think it needs?"
+    },
+    {
+      "id": "help",
+      "shows": "real science for a young child",
+      "text": "Three heliums, with four particles each. How many is that altogether? That is how a star makes carbon."
+    },
+    {
+      "id": "praise",
+      "shows": "praise for what a boy did",
+      "text": "You tried a different way, and it worked. That is exactly what scientists do."
+    }
+  ]
+}

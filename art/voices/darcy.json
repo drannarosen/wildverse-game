@@ -1,0 +1,26 @@
+{
+  "character": "Lieutenant Darcy",
+  "about": "A 15-pound black cockapoo whose fluffy, curved-up tail never stops wagging. Engineer, responsible for all incidents. An invented voice, never a copy of a real person.",
+  "briefs": {
+    "imp": "A woman with a small, light, impish voice, barely holding in a giggle. Quick, mischievous and delighted with herself, confessing to trouble as if it were good news.",
+    "innocent": "A young woman with a soft, sweet, wide-eyed voice, far too innocent to be believed. Gentle and unhurried, with a guilty little pause before each confession.",
+    "inventor": "A small, cheerful man with a bright, springy tenor voice. An eccentric inventor who talks fast, loves every button he has ever met, and is never sorry."
+  },
+  "lines": [
+    {
+      "id": "call",
+      "shows": "cheerful menace",
+      "text": "Lieutenant Darcy here. I pressed a button. It was a very shiny button. I would press it again."
+    },
+    {
+      "id": "help",
+      "shows": "a clear instruction for a young child",
+      "text": "Four more to go. I can help! Should I press something?"
+    },
+    {
+      "id": "praise",
+      "shows": "delight in what a boy did",
+      "text": "You counted every one, and it worked! And nothing exploded. Well, almost nothing."
+    }
+  ]
+}
