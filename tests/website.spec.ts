@@ -150,10 +150,14 @@ const everyFile = async () =>
     .filter((name) => name !== '/sw.js')
     .sort();
 
+/** The files are stored a few at a time, and a busy computer took half a minute. What counts is that all of them come. */
+const ALL_KEPT = 60_000;
+test.describe.configure({ timeout: 2 * ALL_KEPT });
+
 /** The first visit, until the whole game is on the device. */
 async function visit(page: Page) {
   await firstPart(page);
-  await expect.poll(() => kept(page), { timeout: 20_000 }).toEqual(await everyFile());
+  await expect.poll(() => kept(page), { timeout: ALL_KEPT }).toEqual(await everyFile());
 }
 
 /** Close the game and open it again, as from the Home Screen. */
@@ -176,7 +180,7 @@ test('after one visit the whole game is on the device, and plays without the int
   await offline.getByRole('button', { name: 'Add 1', exact: true }).click();
   await expect(offline.getByRole('button', { name: 'Take back 1' })).toHaveCount(1);
   // The caption shows a line only while its recording plays, or when there is no sound at all.
-  await expect(offline.locator('.radio:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
+  await expect(offline.locator('main:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
 });
 
 test('Nova Station and the star come first, in at most 10 MB, and no sound or map is sent twice', async ({
@@ -185,7 +189,7 @@ test('Nova Station and the star come first, in at most 10 MB, and no sound or ma
   // Hold back what only other places need, the picture of Nova Blaster, the icons,
   // the sharp maps, and the badges for a first star.
   const away =
-    /\.png$|\/(io|bells|worlds|sun|clouds-sharp|ground-sharp|award)-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/thing-|\/assets\/picture-|\/audio\/\w+\/(mars|signal|word|blaster)-/;
+    /\.png$|\/(io|bells|worlds|sun|clouds-sharp|ground-sharp|award)-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/assets\/jupiter-(?!small)|\/thing-|\/assets\/picture-|\/audio\/\w+\/(mars|signal|word|blaster)-/;
   reachable = (path) => !away.test(path);
   await firstPart(page);
   const total = () => sent.reduce((sum, { size }) => sum + size, 0) / 1e6;
@@ -194,12 +198,33 @@ test('Nova Station and the star come first, in at most 10 MB, and no sound or ma
 
   reachable = () => true;
   await page.reload();
-  await expect.poll(() => kept(page), { timeout: 20_000 }).toEqual(await everyFile());
+  await expect.poll(() => kept(page), { timeout: ALL_KEPT }).toEqual(await everyFile());
   // Safari shares nothing between the page and its helper, so the program itself is sent to both, and
   // it looks for a new helper at each opening. No sound and no map is sent twice.
   const paths = sent.map(({ path }) => path);
   const twice = paths.filter((path, i) => paths.indexOf(path) !== i);
   expect(twice.filter((path) => !/^\/($|assets\/index-|manifest|sw\.js)/.test(path))).toEqual([]);
+});
+
+test('on a first visit the page never opens the store twice at once', async ({ page }) => {
+  // Safari's engine now and then makes a second store of the same name then, and loses what is in it.
+  await page.addInitScript(() => {
+    const open = CacheStorage.prototype.open;
+    let now = 0;
+    const seen = { opened: 0, most: 0 };
+    Object.assign(window, { seen });
+    CacheStorage.prototype.open = function (name) {
+      seen.opened += 1;
+      seen.most = Math.max(seen.most, ++now);
+      return open.call(this, name).finally(() => now--);
+    };
+  });
+  await firstPart(page);
+  const seen = await page.evaluate(
+    () => (window as unknown as { seen: { opened: number; most: number } }).seen,
+  );
+  expect(seen.opened).toBeGreaterThan(0);
+  expect(seen.most).toBe(1);
 });
 
 test('if a file does not come on the first visit, the game still plays, and tries again next time', async ({
@@ -215,16 +240,34 @@ test('if a file does not come on the first visit, the game still plays, and trie
   await expect.poll(some, { timeout: 20_000 }).toBeGreaterThan(100);
   await page.getByRole('button', { name: 'Fly to the star', exact: true }).click();
   await page.getByRole('button', { name: 'Fly as Hayes', exact: true }).click();
-  await expect(page.locator('.radio:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('main:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('button', { name: 'Add 1', exact: true })).toBeVisible();
 
   reachable = () => true;
   sent = [];
   const next = await reopen(page, device);
-  await expect.poll(() => kept(next), { timeout: 20_000 }).toEqual(await everyFile());
+  await expect.poll(() => kept(next), { timeout: ALL_KEPT }).toEqual(await everyFile());
   // What came the first time is not sent again.
   expect(sent.map(({ path }) => path)).not.toContain('/audio/music/melody.m4a');
   await device.close();
+});
+
+test('if the helper never answers, what comes later still comes', async ({ page }) => {
+  // Safari's engine did this when the page was loaded again just as the helper began.
+  await page.addInitScript(() => {
+    ServiceWorkerContainer.prototype.register = () => new Promise(() => {});
+  });
+  await page.goto(address);
+  for (const [place, file] of [
+    ['Mars', '/assets/mars-globe-'],
+    ['the lost pod', '/assets/thing-'],
+  ] as const) {
+    await page.getByRole('button', { name: `Fly to ${place}`, exact: true }).click();
+    await expect
+      .poll(() => asked.some((path) => path.startsWith(file)), { timeout: 45_000 })
+      .toBe(true);
+    await page.getByRole('button', { name: 'Back to Nova Station', exact: true }).click();
+  }
 });
 
 test('files that do not come are not asked for without end', async ({ page }) => {
@@ -247,7 +290,7 @@ test('if the Wi-Fi goes after the first part, the star and the Sun can still be 
   const offline = await reopen(page, context);
   await offline.getByRole('button', { name: 'Fly to the star', exact: true }).click();
   await offline.getByRole('button', { name: 'Fly as Grant', exact: true }).click();
-  await expect(offline.locator('.radio:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
+  await expect(offline.locator('main:not([data-saying=""])')).toBeVisible({ timeout: 15_000 });
   const again = await reopen(offline, context);
   await again.getByRole('button', { name: 'Fly to our Sun', exact: true }).click();
   await expect(again.getByRole('button', { name: 'Throw something' })).toBeVisible({

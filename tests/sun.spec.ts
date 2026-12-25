@@ -5,10 +5,11 @@ import { placesOf, scaleOf, toScreen } from '../src/scene/space';
 import {
   caption,
   EMPTY_SKY,
+  game,
   notes,
   openTheGame,
   picture,
-  radio,
+  playedBefore,
   saves,
   thrownBefore,
   waitForEarth,
@@ -32,7 +33,7 @@ function on(page: Page, x: number, y: number, z = 0, view = 0) {
 /** Fly there. */
 async function visit(page: Page) {
   await press(page, 'Fly to our Sun');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-call');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-call');
   await page.getByRole('button', { name: 'Throw something' }).waitFor({ timeout: 15_000 });
 }
 
@@ -49,6 +50,37 @@ async function pull(page: Page, from: [number, number], by: [number, number]) {
   await page.mouse.move(...on(page, from[0] + by[0], from[1] + by[1]), { steps: 6 });
 }
 
+test('once he has thrown something at our Sun, Nova picks another place', async ({ page }) => {
+  // Once in every other place, the star first.
+  await playedBefore(
+    page,
+    [
+      {},
+      { skill: 'patterns', unit: [0, 1], places: 6, empty: [2], answer: [0] },
+      {
+        skill: 'heights',
+        place: 'olympus',
+        from: 0,
+        to: 8,
+        shown: true,
+        answer: { tens: 0, ones: 8 },
+      },
+      { skill: 'sounds', part: 'rhyme', word: 'moon', choices: ['key', 'spoon'], answer: 'spoon' },
+      { skill: 'multiples', every: [2, 3], shown: true, answer: [3, 2] },
+    ],
+    'station',
+  );
+  const picked = page.locator('.globe[data-pick="true"]');
+  await expect(picked).toHaveAccessibleName('Fly to our Sun');
+  await visit(page);
+  for (const _ of ['a world', 'let go']) await page.mouse.click(...on(page, -0.8, -0.5));
+  // It counts once he has seen how it ends.
+  await expect(found(page)).toHaveAccessibleName('Found: fell', { timeout: 15_000 });
+  await press(page, 'Back to Nova Station');
+  await expect(game(page)).toHaveAttribute('data-saying', 'pick-star');
+  await expect(picked).toHaveAccessibleName('Fly to the star');
+});
+
 test('in the sandbox a world falls into the Sun, goes around it, or leaves for ever', async ({
   page,
 }, info) => {
@@ -64,7 +96,7 @@ test('in the sandbox a world falls into the Sun, goes around it, or leaves for e
   await page.mouse.click(...on(page, -0.8, -0.5));
   await expect(main(page)).toHaveAttribute('data-thrown', '1');
   await expect(found(page)).toHaveAccessibleName('Found: fell', { timeout: 15_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-fell');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-fell');
   await expect(main(page)).toHaveAttribute('data-thrown', '0');
 
   // Sideways at about the speed of a circle.
@@ -82,7 +114,7 @@ test('in the sandbox a world falls into the Sun, goes around it, or leaves for e
 
   await press(page, 'Look from farther away');
   await press(page, 'Look from farther away');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-outer');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-outer');
   await page.waitForTimeout(2500);
   await picture(page, info.project.name, '28-far');
   // This is play, not practice, so nothing is written down about the boys.
@@ -101,7 +133,7 @@ test('a touch on Earth or the Moon, where it is today, tells about that one', as
     const shown = places[now.bodies.findIndex((body) => body.name === name)]?.shown;
     if (!shown) throw new Error(`No ${name}`);
     await page.mouse.click(...on(page, shown.x, shown.y, shown.z));
-    await expect(radio(page)).toHaveAttribute('data-saying', `sun-is-${name.toLowerCase()}`);
+    await expect(game(page)).toHaveAttribute('data-saying', `sun-is-${name.toLowerCase()}`);
   }
   await expect(main(page)).toHaveAttribute('data-thrown', '0');
 });
@@ -124,12 +156,12 @@ test('stopped time stands still, the sky can fill up, and the planets can be put
   await page.waitForTimeout(3000);
   expect(await date.textContent()).toBe(stopped);
   await page.mouse.click(...on(page, 0, 1.45));
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-full');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-full');
   // The only way on calls to be touched.
   await expect(page.locator('.icon[data-wanted="true"]')).toHaveCount(1);
   await press(page, 'Put the planets back');
   await expect(main(page)).toHaveAttribute('data-thrown', '0');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-back');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-back');
 });
 
 test('in the sandbox the buttons come one after another, and stay for the next day', async ({
@@ -203,7 +235,7 @@ test('what if the Sun in the sandbox were gone, or twice as heavy', async ({ pag
 
   // He touches the Sun, and time stands still while he thinks.
   await page.mouse.click(...on(page, 0, 0));
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-is-sun');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-is-sun');
   await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(3);
   await expect(page.getByRole('button', { name: /^Throw a / })).toHaveCount(0);
   await press(page, 'Make it twice as heavy');
@@ -220,7 +252,7 @@ test('what if the Sun in the sandbox were gone, or twice as heavy', async ({ pag
   await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(0);
   await expect(main(page)).toHaveAttribute('data-thrown', '0');
   await expect(date).not.toHaveText(stopped ?? '');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-heavier', { timeout: 25_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-heavier', { timeout: 25_000 });
   await picture(page, info.project.name, '61-what-if-heavier');
 
   await press(page, 'Put the planets back');
@@ -229,10 +261,10 @@ test('what if the Sun in the sandbox were gone, or twice as heavy', async ({ pag
   await press(page, 'Make it vanish');
   await expect(label).toHaveText('What if there were no Sun?');
   // Nobody goes on about a Sun that is not there, and there is nothing left to change.
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-go-on');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-go-on');
   await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(0);
   await press(page, 'Let time go on');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-gone', { timeout: 25_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-gone', { timeout: 25_000 });
   await picture(page, info.project.name, '62-what-if-no-sun');
   // This is play, not practice, so nothing is written down about the boys.
   expect(await saves(page)).toEqual([]);
@@ -249,22 +281,22 @@ test('in the sandbox Jupiter becomes as heavy as the Sun in ten doublings', asyn
   await page.waitForTimeout(2500);
   const jupiter = today(page, 'Jupiter', 1);
   await page.mouse.click(...jupiter);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-is-jupiter');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-is-jupiter');
   for (let i = 1; i <= 10; i++) {
     await press(page, 'Make it twice as heavy');
     await expect(main(page)).toHaveAttribute('data-changed', `Jupiter ${2 ** i}`);
   }
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-as-heavy');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-as-heavy');
   await picture(page, info.project.name, '63-what-if-jupiter');
   // Three more, and that is enough, even for Nova.
   for (let i = 0; i < 4; i++) await press(page, 'Make it twice as heavy');
   await expect(main(page)).toHaveAttribute('data-changed', 'Jupiter 8192');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-limit');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-limit');
 });
 
 test('the Sun and planets cannot be changed before a few throws', async ({ page }) => {
   await visit(page);
   await page.mouse.click(...on(page, 0, 0));
-  await expect(radio(page)).toHaveAttribute('data-saying', 'sun-is-sun');
+  await expect(game(page)).toHaveAttribute('data-saying', 'sun-is-sun');
   await expect(page.getByRole('button', { name: /^Make it/ })).toHaveCount(0);
 });

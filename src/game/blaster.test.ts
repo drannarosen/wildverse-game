@@ -8,6 +8,7 @@ import {
   blasterStep,
   blasterTryAt,
   goalOf,
+  hintFor,
   LANES,
   newWave,
   pointsFor,
@@ -124,6 +125,51 @@ describe.each(every)('$name', ({ level }) => {
         expect(now).toMatchObject({ slips: 0, misses: 0, done: SHOTS });
       }
     }
+  });
+});
+
+/** From here, touch only what the hint says, and give the slips that came of it. */
+function followed(from: Wave): number {
+  let now = from;
+  for (let i = 0; i < 12; i++) {
+    const id = hintFor(now);
+    if (id === null) throw new Error(`no hint at ${goalOf(now)}`);
+    const next = waveStep(now, { type: 'touch', id });
+    if (next.done > from.done) return next.slips - from.slips;
+    if (next.slips > from.slips) return next.slips - from.slips;
+    now = next;
+  }
+  throw new Error('the hints go round in circles');
+}
+
+test('a hint leads on from the rocks he holds, or says which one to let go', () => {
+  // 5 is no use here: 7 and 3 are the only way.
+  expect(hintFor(wave([7, 3, 5, 9, 9]))).toBe(1);
+  expect(hintFor(touch(wave([7, 3, 5, 9, 9]), 2))).toBe(1);
+  expect(hintFor(touch(wave([7, 3, 5, 9, 9]), 3))).toBe(3);
+  // 7 and 3 come first in the list, but he holds 5, and 5 wants the other 5.
+  expect(hintFor(touch(wave([7, 3, 5, 5]), 3))).toBe(4);
+});
+
+describe.each(every)('the hints of $name', ({ level }) => {
+  test('never cause a slip, whichever rocks he holds', () => {
+    let tried = 0;
+    let slips = 0;
+    for (let seed = 1; seed <= 1000; seed++) {
+      const begun = newWave(level[seed % level.length] as WaveProblem, seed * 31);
+      // Each lane in its turn, and then another rock as well.
+      const [first, second] = [seed, seed + 1 + (seed % (LANES - 1))].map(
+        (lane) => begun.rocks[lane % LANES]?.id ?? 0,
+      ) as [number, number];
+      const one = touch(begun, first);
+      for (const held of [one, touch(one, second)]) {
+        if (held.outcome !== 'aiming') continue;
+        tried++;
+        slips += followed(held);
+      }
+    }
+    expect(tried).toBeGreaterThanOrEqual(1000);
+    expect(slips).toBe(0);
   });
 });
 

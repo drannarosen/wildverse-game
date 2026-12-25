@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { alike, type Part, type Word } from '../src/content/words';
-import { openTheGame, picture, playedBefore, radio, saves, waitForEarth } from './play';
+import { game, openTheGame, picture, playedBefore, saves, waitForEarth } from './play';
 
 openTheGame();
 
@@ -42,22 +42,22 @@ test('Hayes answers three calls from the pod, and every name he touches is said'
     await expect(main).toHaveAttribute('data-round', String(round), { timeout: 25_000 });
     const { word, good, bad } = await puzzle(page);
     // He hears the word of the pod before anyone asks him anything.
-    await expect(radio(page)).toHaveAttribute('data-saying', `word-${word}`, { timeout: 20_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', `word-${word}`, { timeout: 20_000 });
     for (const name of [...bad, good]) {
       await press(name);
-      await expect(radio(page)).toHaveAttribute('data-saying', `word-${name}`);
+      await expect(game(page)).toHaveAttribute('data-saying', `word-${name}`);
     }
     if (round === 0) await picture(page, info.project.name, '80-pod');
     await press(`Send the ${good}`);
     // Both words, one after the other, and only then how it went.
-    await expect(radio(page)).toHaveAttribute('data-saying', `word-${word}`);
-    await expect(radio(page)).toHaveAttribute('data-saying', `word-${good}`);
+    await expect(game(page)).toHaveAttribute('data-saying', `word-${word}`);
+    await expect(game(page)).toHaveAttribute('data-saying', `word-${good}`);
     const said = ['signal-right', 'signal-right-again', 'signal-likes'][round] ?? '';
-    await expect(radio(page)).toHaveAttribute('data-saying', said, { timeout: 10_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', said, { timeout: 10_000 });
     if (round === 2) await picture(page, info.project.name, '81-answered');
   }
   await expect(main).toHaveAttribute('data-signal', 'shining', { timeout: 25_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-silent');
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-silent');
   const saved = await saves(page);
   expect(saved.map(({ misses }) => misses)).toEqual([0, 0, 0]);
   expect(saved.at(-1)).toMatchObject({ pilot: 'hayes', skill: 'sounds', finished: 'flight' });
@@ -67,7 +67,7 @@ test('Hayes answers three calls from the pod, and every name he touches is said'
   await page.reload();
   await waitForEarth(page);
   await press('Fly to the lost pod');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-again');
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-again');
 });
 
 test('hearing the pod again is no mistake, and what does not fit floats away', async ({
@@ -80,17 +80,17 @@ test('hearing the pod again is no mistake, and what does not fit floats away', a
   await press('Answer the pod as Grant');
   const { word, good, bad } = await puzzle(page);
   await press('Hear the pod again');
-  await expect(radio(page)).toHaveAttribute('data-saying', `word-${word}`);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-rhyme', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', `word-${word}`);
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-rhyme', { timeout: 10_000 });
   expect(await saves(page)).toEqual([]);
   const wrong = bad[0] ?? '';
   await press(wrong);
   await press(`Send the ${wrong}`);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-no-rhyme', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-no-rhyme', { timeout: 10_000 });
   await expect(page.getByRole('button', { name: wrong, exact: true })).toHaveCount(0);
   await press(good);
   await press(`Send the ${good}`);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-right', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-right', { timeout: 10_000 });
   expect((await saves(page)).map(({ answer, misses }) => [answer, misses])).toEqual([
     [wrong, 0],
     [good, 1],
@@ -109,13 +109,13 @@ test('from the pod Grant hears first sounds next, and is told what that means', 
   await press('Answer the pod as Grant');
   const { part, good } = await puzzle(page);
   expect(part).toBe('first');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-teach-first', {
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-teach-first', {
     timeout: 20_000,
   });
   // A touch ends the explanation at once.
   await press(good);
-  await expect(radio(page)).toHaveAttribute('data-saying', `word-${good}`);
+  await expect(game(page)).toHaveAttribute('data-saying', `word-${good}`);
   await press(`Send the ${good}`);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'signal-right', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'signal-right', { timeout: 10_000 });
   await picture(page, info.project.name, '82-first-sound');
 });

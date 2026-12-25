@@ -34,7 +34,9 @@ export function Blaster(props: Props) {
       const draw = (stamp: number) => {
         frame = requestAnimationFrame(draw);
         // After a while in another app, the game goes on where it was.
-        const passed = Math.min(Math.max(stamp - last, 0) / 1000, 0.1);
+        const waited = Math.max(stamp - last, 0) / 1000;
+        picture.keepUp(waited, latest.current);
+        const passed = Math.min(waited, 0.1);
         last = stamp;
         now += passed;
         picture.draw(latest.current, now, passed);

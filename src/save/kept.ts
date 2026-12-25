@@ -11,6 +11,12 @@ export async function fetchKept(address: string): Promise<Response> {
 }
 
 /**
+ * Opened once and shared. When several files opened it at the same moment, Safari's engine now and
+ * then made several stores of the same name, and what went into the others was lost.
+ */
+let store: Promise<Cache | undefined> | undefined;
+
+/**
  * Fetch one of the files that the game opens with. On a first visit it is kept at once. Safari shares
  * nothing between a page and its helper, which starts later and would ask for it a second time.
  */
@@ -19,8 +25,8 @@ export async function fetchFirst(address: string): Promise<Response> {
   if (!answer.ok) throw new Error(`${address} did not come`);
   if (firstVisit && !answer.redirected) {
     // A device that is full, or keeps nothing, can still play.
-    const store = await caches.open(STORE).catch(() => undefined);
-    await store?.put(address, answer.clone()).catch(() => undefined);
+    store ??= caches.open(STORE).catch(() => undefined);
+    await (await store)?.put(address, answer.clone()).catch(() => undefined);
   }
   return answer;
 }

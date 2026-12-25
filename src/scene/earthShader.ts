@@ -227,15 +227,17 @@ void main() {
 export const moonVertex = /* glsl */ `
 uniform vec3 uEye, uMoon, uForward, uSide, uTop;
 uniform vec2 uSize;
+uniform vec4 uFrame;
 uniform float uTan, uDown, uGrown;
 void main() {
+  vec2 part = uFrame.zw * uSize;
   vec3 way = uMoon - uEye;
   float ahead = dot(way, uForward);
   vec2 at = vec2(dot(way, uSide), dot(way, uTop)) / (ahead * uTan);
   // Away from the middle of the view a ball looks a little longer than it is wide.
-  float reach = ${km(1737.4)} * uGrown / (ahead * uTan) * 1.3 + 4.0 / uSize.y;
+  float reach = ${km(1737.4)} * uGrown / (ahead * uTan) * 1.3 + 4.0 / part.y;
   at += position.xy * reach - vec2(0.0, 2.0 * uDown);
-  gl_Position = vec4(at.x * uSize.y / uSize.x, at.y, 0.0, 1.0);
+  gl_Position = vec4(uFrame.xy + uFrame.zw * vec2(at.x * part.y / part.x, at.y), 0.0, 1.0);
 }
 `;
 export const moonFragment = /* glsl */ `
@@ -243,20 +245,22 @@ uniform sampler2D uMap;
 uniform vec3 uEye, uSun, uMoon, uForward, uSide, uTop;
 uniform vec2 uSize;
 uniform mat3 uToMoon;
+uniform vec4 uFrame;
 uniform float uTan, uDown, uGrown, uExposure, uShow;
 const float MOON = 1737.4;
 /** Really about 1/10,000 of the Sun's light. Here it is 1/50, or nobody would see it. */
 const float EARTHSHINE = 0.02;
 ${shared}
 void main() {
-  vec2 at = (gl_FragCoord.xy - 0.5 * uSize) / (0.5 * uSize.y) + vec2(0.0, 2.0 * uDown);
+  vec2 part = uFrame.zw * uSize;
+  vec2 at = (gl_FragCoord.xy / uSize * 2.0 - 1.0 - uFrame.xy) * uSize / part.y + vec2(0.0, 2.0 * uDown);
   vec3 way = normalize(uForward + (uSide * at.x + uTop * at.y) * uTan);
   vec3 from = uEye - uMoon;
   float radius = MOON * uGrown;
   float near = dot(from, way);
   // How far this ray passes from the middle, and how wide a dot is there.
   float aside = sqrt(max(dot(from, from) - near * near, 0.0));
-  float dotWide = -near * uTan * 2.0 / uSize.y;
+  float dotWide = -near * uTan * 2.0 / part.y;
   float inside = clamp((radius - aside) / dotWide + 0.5, 0.0, 1.0);
   if (inside <= 0.0) discard;
   vec3 n = normalize(from - way * near - way * sqrt(max(radius * radius - aside * aside, 0.0)));

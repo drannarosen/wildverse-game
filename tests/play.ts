@@ -1,18 +1,40 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { ALL_OUT } from '../src/game/sandbox';
+import { layoutFor, type Spot, unitOf } from '../src/scene/layout';
+
+/** Where a spot of the layout is on the screen. */
+export function onScreen(page: Page, { x, y }: Spot): Spot {
+  const { width, height } = page.viewportSize() ?? { width: 1, height: 1 };
+  const unit = unitOf(width / height) * height;
+  return { x: width / 2 + x * unit, y: height / 2 - y * unit };
+}
+const deckOf = (page: Page) => {
+  const { width, height } = page.viewportSize() ?? { width: 1, height: 1 };
+  return layoutFor(width / height).station;
+};
+/** A place on Earth in the window of Nova Station, beside the pets. */
+export const onEarth = (page: Page) => {
+  const { x, y, up } = deckOf(page).window;
+  return onScreen(page, { x: x - 0.15, y: y - up + 0.06 });
+};
 
 /**
- * Average brightness, 0 to 255, of a button, or of a square in the middle or low on the screen.
+ * Average brightness, 0 to 255, of a button, of a square in the middle or low on the screen, or of
+ * Earth in the window of Nova Station.
  * `part` looks only at the middle of the button.
  */
 export async function brightness(
   page: Page,
-  where: Locator | 'middle' | 'below' = 'middle',
+  where: Locator | 'middle' | 'below' | 'earth' = 'middle',
   part = 1,
 ): Promise<number> {
   const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
-  const y = where === 'below' ? height * 0.72 : height / 2;
-  const square = { x: width / 2 - 100, y: y - 100, width: 200, height: 200 };
+  const size = where === 'earth' ? 40 : 200;
+  const { x, y } =
+    where === 'earth'
+      ? onEarth(page)
+      : { x: width / 2, y: height * (where === 'below' ? 0.72 : 0.5) };
+  const square = { x: x - size / 2, y: y - size / 2, width: size, height: size };
   const box = typeof where === 'string' ? null : await where.boundingBox();
   const middle = box && {
     x: box.x + (box.width * (1 - part)) / 2,
@@ -20,9 +42,7 @@ export async function brightness(
     width: box.width * part,
     height: box.height * part,
   };
-  // The pets stand in front of Earth, and would hide that it is not drawn.
-  const style = where === 'below' ? '.crew { visibility: hidden }' : '';
-  const png = await page.screenshot({ clip: middle ?? square, style });
+  const png = await page.screenshot({ clip: middle ?? square });
   return page.evaluate(async (data) => {
     const image = new Image();
     image.src = `data:image/png;base64,${data}`;
@@ -45,10 +65,13 @@ export const waitForStar = (page: Page) =>
   // Alone it appears in under half a second; six browsers starting together take far longer.
   expect.poll(() => brightness(page), { timeout: 20_000 }).toBeGreaterThan(20);
 
-/** The game opens at Nova Station, with Earth below. */
+/**
+ * The game opens at Nova Station, with Earth in the window. The black sky averages 5.7. It may be night
+ * below, with only moonlight and the lights of cities.
+ */
 export async function waitForEarth(page: Page) {
   await expect(page.locator('main')).toHaveAttribute('data-at', 'station', { timeout: 20_000 });
-  await expect.poll(() => brightness(page, 'below'), { timeout: 20_000 }).toBeGreaterThan(40);
+  await expect.poll(() => brightness(page, 'earth'), { timeout: 20_000 }).toBeGreaterThan(15);
 }
 
 /** From Nova Station to the sleeping star, where the brothers' ships are. */
@@ -62,6 +85,8 @@ export const notes = async (page: Page) =>
   Number((await page.locator('html').getAttribute('data-notes')) ?? 0);
 
 export const caption = (page: Page) => page.locator('.caption span');
+/** The whole game. What is being said is in its `data-saying`. */
+export const game = (page: Page) => page.locator('main');
 export const radio = (page: Page) => page.getByRole('button', { name: 'Hear it again' });
 /** Seconds of speech in each recording that has started to play. */
 export const spoken = (page: Page) => page.evaluate(() => (window as unknown as Heard).spoken);
@@ -162,7 +187,16 @@ export function openTheGame(at: 'station' | 'star' = 'station', day?: number) {
 
   test.beforeEach(async ({ page }) => {
     problems = [];
+    // A page that is being left breaks off what it was still fetching. That is no fault of the game.
+    let leaving = false;
+    page.on('request', (r) => {
+      if (r.isNavigationRequest() && r.frame() === page.mainFrame()) leaving = true;
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) leaving = false;
+    });
     page.on('console', (m) => {
+      if (leaving && m.text() === 'TypeError: Load failed') return;
       // Safari's engine says this of a page that is left while it still looks at the kept files.
       const left = m.text() === 'Cache API operation failed: Context is stopped';
       // Three.js only warns of a picture that was let go too soon, and then draws nothing.

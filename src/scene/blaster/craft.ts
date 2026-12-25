@@ -231,6 +231,9 @@ void main() {
 }
 `;
 
+/** How high its head is. */
+export const HEAD = 0.27;
+
 /** A flying saucer with a robot mouse at the wheel, about one unit wide. */
 export function makeSaucer(lamps: number): Saucer {
   const steel = new MeshPhysicalMaterial({
@@ -283,7 +286,7 @@ export function makeSaucer(lamps: number): Saucer {
       head.add(line);
     }
   }
-  head.position.y = 0.27;
+  head.position.y = HEAD;
   group.add(head);
   // The glass that it looks through.
   const glass = new MeshPhysicalMaterial({

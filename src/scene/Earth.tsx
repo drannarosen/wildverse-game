@@ -22,6 +22,7 @@ import {
   type Texture,
   Vector2,
   Vector3,
+  type Vector4,
   type WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
@@ -78,12 +79,14 @@ void main() {
 
 const showFragment = /* glsl */ `
 uniform sampler2D uBefore, uNow;
+uniform vec4 uFrame;
 uniform float uFade, uDown, uShow;
 varying vec2 vAt;
 void main() {
-  vec2 at = vAt + vec2(0.0, uDown);
+  // From the screen into the frame of the picture.
+  vec2 at = 0.5 + 0.5 * (vAt * 2.0 - 1.0 - uFrame.xy) / uFrame.zw + vec2(0.0, uDown);
   vec3 light = mix(texture(uBefore, at).rgb, texture(uNow, at).rgb, uFade) * uShow;
-  gl_FragColor = vec4(at.y > 1.0 ? vec3(0.0) : light, 1.0);
+  gl_FragColor = vec4(at.y > 1.0 || at.y < 0.0 || abs(at.x - 0.5) > 0.5 ? vec3(0.0) : light, 1.0);
   #include <colorspace_fragment>
   // A dot's worth of grain, or the soft dusk would show steps.
   float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -97,6 +100,7 @@ attribute float size;
 uniform mat3 uTurn;
 uniform vec3 uEye, uForward, uSide, uTop;
 uniform vec2 uSize;
+uniform vec4 uFrame;
 uniform float uTan, uDown, uShow;
 varying vec3 vTint;
 void main() {
@@ -105,8 +109,10 @@ void main() {
   // Behind Earth or its air.
   bool hidden = near < 0.0 && sqrt(dot(uEye, uEye) - near * near) < ${(air.ground + 70).toFixed(1)};
   float ahead = dot(way, uForward);
-  vec2 at = vec2(dot(way, uSide) * uSize.y / uSize.x, dot(way, uTop)) / (ahead * uTan);
-  gl_Position = hidden || ahead <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(at - vec2(0.0, 2.0 * uDown), 0.0, 1.0);
+  vec2 part = uFrame.zw * uSize;
+  vec2 at = vec2(dot(way, uSide) * part.y / part.x, dot(way, uTop)) / (ahead * uTan);
+  at = uFrame.xy + uFrame.zw * (at - vec2(0.0, 2.0 * uDown));
+  gl_Position = hidden || ahead <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(at, 0.0, 1.0);
   gl_PointSize = size * uSize.y;
   vTint = tint * uShow;
 }
@@ -270,8 +276,10 @@ class Painter {
     values.uSize.value.set(width, height);
   }
 
-  paint(gl: WebGLRenderer) {
-    const { x: width, y: height } = gl.getDrawingBufferSize(new Vector2());
+  /** Paint some more of the sky as it is seen from the deck, in a frame of this size. */
+  paint(gl: WebGLRenderer, frame: Vector4) {
+    const screen = gl.getDrawingBufferSize(new Vector2());
+    const [width, height] = [Math.round(screen.x * frame.z), Math.round(screen.y * frame.w)];
     const old = this.pictures[0];
     if (!old || old.width !== width || old.height !== height) {
       this.dispose();
@@ -317,6 +325,9 @@ async function sharpMaps() {
 type Props = {
   /** How far the ship has turned away from Earth: 0 at the station, 1 when it is out of sight. */
   gone: RefObject<number>;
+  /** Where the picture is on the screen now, and where it is at the station: see leaving.ts. */
+  frame: RefObject<Vector4>;
+  home: RefObject<Vector4>;
   /** The first picture of Earth is on the screen. */
   onReady: () => void;
   /** Draw the Moon as large as it really looks. */
@@ -325,9 +336,9 @@ type Props = {
 
 /**
  * The view from Nova Station: Earth, the Moon and the stars where they really are right now.
- * It fills the screen behind everything else, whatever the camera does.
+ * It is behind everything else, whatever the camera does.
  */
-export function Earth({ gone, moonTrue, onReady }: Props) {
+export function Earth({ gone, frame, home, moonTrue, onReady }: Props) {
   const gl = useThree((state) => state.gl);
   const [groundMap, cloudMap, seaMap, cityMap, moonMap] = useFirstPictures([
     ground,
@@ -378,7 +389,7 @@ export function Earth({ gone, moonTrue, onReady }: Props) {
       ...{ depthTest: false, depthWrite: false, blending: AdditiveBlending },
     };
     // These two are changed in every frame. A material keeps the very object it is given.
-    const both = { uDown: { value: 0 }, uShow: { value: 0 } };
+    const both = { uDown: { value: 0 }, uShow: { value: 0 }, uFrame: { value: frame.current } };
     const mix = {
       ...both,
       uBefore: { value: null as Texture | null },
@@ -429,14 +440,14 @@ export function Earth({ gone, moonTrue, onReady }: Props) {
       }),
       starShape: starsAround(readStars(starPlaces)),
     };
-  }, [moonMap, starPlaces]);
+  }, [moonMap, starPlaces, frame]);
 
   useFrame(({ gl }, seconds) => {
     // With motion reduced the ship is away at once, so this is told before the drawing stops.
     mix.uDown.value = gone.current;
     if (gone.current >= 1) return;
     // While the ship turns, all the time there is goes to the flight.
-    if (gone.current === 0 || !painter.ready) painter.paint(gl);
+    if (gone.current === 0 || !painter.ready) painter.paint(gl, home.current);
     if (!painter.ready) return;
     if (mix.uShow.value === 0) onReady();
     const { before, now, fade, view } = painter.showing;

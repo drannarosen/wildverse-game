@@ -10,6 +10,8 @@ import {
   type Vector4,
 } from 'three';
 import cloudPicture from './jupiter.jpg';
+import smallPicture from './jupiter-small.jpg';
+import { later, pictureFrom, useLater } from './later';
 import type { Orbit } from './layout';
 import { useFirstPictures } from './loaders';
 import { noiseGlsl, noiseUniform } from './noise';
@@ -94,7 +96,16 @@ void main() {
 }
 `;
 
+/** Its sharp clouds are only needed there. They come when a ship first flies there. */
+const cloudsLater = later(async () => {
+  const clouds = await pictureFrom(cloudPicture);
+  clouds.wrapS = RepeatWrapping;
+  return clouds;
+});
+
 type JupiterProps = {
+  /** A ship has set out for it. */
+  wanted: boolean;
   radius: number;
   tilt: number;
   sun: Vector3;
@@ -105,21 +116,19 @@ type JupiterProps = {
   calm: boolean;
 };
 
-export function Jupiter({ radius, tilt, sun, moon, aurora, calm }: JupiterProps) {
-  const [clouds] = useFirstPictures([cloudPicture]) as [Texture];
+export function Jupiter({ wanted, radius, tilt, sun, moon, aurora, calm }: JupiterProps) {
+  const [small] = useFirstPictures([smallPicture]) as [Texture];
+  const clouds = useLater(cloudsLater, wanted) ?? small;
   const spinning = useRef<Mesh>(null);
   const before = useRef(aurora);
   /** Seconds since the lights last grew. */
   const surging = useRef(100);
   const material = useMemo(() => {
-    clouds.colorSpace = SRGBColorSpace;
-    clouds.wrapS = RepeatWrapping;
-    clouds.anisotropy = 8;
     return new ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: cloudFragment,
       uniforms: {
-        uClouds: { value: clouds },
+        uClouds: { value: null as Texture | null },
         uSun: { value: sun },
         uMoon: { value: moon.current },
         uAurora: { value: 0 },
@@ -128,7 +137,10 @@ export function Jupiter({ radius, tilt, sun, moon, aurora, calm }: JupiterProps)
         uNoise: noiseUniform,
       },
     });
-  }, [clouds, sun, moon]);
+  }, [sun, moon]);
+  small.colorSpace = SRGBColorSpace;
+  small.wrapS = RepeatWrapping;
+  if (material.uniforms.uClouds) material.uniforms.uClouds.value = clouds;
   useFrame((_, frameSeconds) => {
     const seconds = Math.min(frameSeconds, 0.05);
     const { uAurora, uSurge, uTime } = material.uniforms;

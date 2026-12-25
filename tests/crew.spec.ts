@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openTheGame, picture, radio } from './play';
+import { game, openTheGame, picture, radio } from './play';
 
 openTheGame();
 
 const crew = [
   { name: 'Captain Sophie', pet: 'sophie', says: ['hello-sophie', 'chase-sophie'] },
-  { name: 'Commander Nova', pet: 'nova', says: ['hello-nova', 'asleep-nova'] },
+  // She is in command, so at first she says what to do.
+  { name: 'Commander Nova', pet: 'nova', says: ['pick-star', 'hello-nova'] },
   { name: 'Lieutenant Darcy', pet: 'darcy', says: ['hello-darcy', 'tail-darcy'] },
 ];
 const press = (page: Page, hasTouch: boolean, name: string) => {
@@ -22,19 +23,28 @@ test('Nova Station: each pet answers a touch, and only its own mouth moves with 
   page,
   hasTouch,
 }, info) => {
-  await expect(radio(page).locator('.pet')).toHaveCount(0);
+  // The pets are here themselves, so there is no radio.
+  await expect(radio(page)).toHaveCount(0);
   for (const { name, pet, says } of crew) {
     for (const id of says) {
       await press(page, hasTouch, name);
-      await expect(radio(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
+      await expect(game(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
       await expect(page.locator('.pet[data-talking="true"]')).toHaveAttribute('data-pet', pet);
       await expect.poll(() => open(page, pet), { intervals: [30] }).toBeGreaterThan(0.3);
       for (const other of crew) if (other.pet !== pet) expect(await open(page, other.pet)).toBe(0);
       if (id === says[0]) await picture(page, info.project.name, `90-${pet}`);
     }
   }
-  await expect(radio(page)).toHaveAttribute('data-saying', '', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', '', { timeout: 15_000 });
   expect(await open(page, 'darcy')).toBe(0);
+});
+
+test('Nova Station: every word of Nova ends with what to do', async ({ page, hasTouch }) => {
+  for (const says of [['pick-star'], ['hello-nova', 'pick-star']]) {
+    await press(page, hasTouch, 'Commander Nova');
+    for (const id of [...says, ''])
+      await expect(game(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
+  }
 });
 
 test('Nova Station: away from it, the face in the radio is of whoever speaks', async ({
@@ -47,8 +57,7 @@ test('Nova Station: away from it, the face in the radio is of whoever speaks', a
     ['confess', 'darcy'],
     ['who-flies', 'nova'],
   ] as const) {
-    await expect(radio(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
-    await expect(page.locator('.pet')).toHaveCount(1);
+    await expect(game(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
     await expect(radio(page).locator('.pet')).toHaveAttribute('data-pet', pet);
   }
 });

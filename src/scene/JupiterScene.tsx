@@ -146,6 +146,7 @@ export function JupiterScene(props: Props) {
     <group ref={group}>
       <group position={[orbit.middle.x, orbit.middle.y, 0]}>
         <Jupiter
+          wanted={stage !== 'away'}
           radius={orbit.planet}
           tilt={tilt}
           sun={sun}

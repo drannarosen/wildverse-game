@@ -62,6 +62,29 @@ export function rockAt(path: Path, now: number, layout: Layout): Place {
   return { x: x * farther, y: y * farther, z };
 }
 
+/** Before a game the ship is large, and in the middle. */
+export const shipSpot = (layout: Layout, playing: boolean): Spot & { size: number } => {
+  if (playing) return { ...layout.blaster.gun, size: layout.blaster.ship };
+  const upright = layout.height > layout.width;
+  return { x: 0, y: upright ? -0.09 : -0.135, size: upright ? 0.39 : 0.35 };
+};
+
+/** How far its drawing reaches: its ears above, its engines below, and its guns at the sides. */
+export const shipBox = (layout: Layout, playing: boolean) => {
+  const { x, y, size } = shipSpot(layout, playing);
+  return { x, y, top: y + 0.73 * size, bottom: y - 0.55 * size, half: 0.8 * size };
+};
+
+export type Touched = 'ship' | 'mice' | 'sky';
+/** What a finger has found that came down beside the rocks and the buttons. */
+export function touchedAt({ x, y }: Spot, layout: Layout, playing: boolean): Touched {
+  const ship = shipBox(layout, playing);
+  if (Math.abs(x - ship.x) < ship.half && y > ship.bottom && y < ship.top) return 'ship';
+  const { mice } = layout.blaster;
+  if (playing && Math.abs(x - mice.x) < 0.32 && Math.abs(y - mice.y) < 0.11) return 'mice';
+  return 'sky';
+}
+
 /** With less motion asked for, it is there at once and hangs still. */
 export const rockStill = ({ lane }: Path, layout: Layout): Place => ({
   ...layout.blaster.rock(lane),

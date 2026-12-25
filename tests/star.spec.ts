@@ -3,11 +3,11 @@ import {
   brightness,
   caption,
   flyToTheStar,
+  game,
   notes,
   openTheGame,
   picture,
   playedBefore,
-  radio,
   refuseDrawing,
   saves,
   spoken,
@@ -30,7 +30,7 @@ test('Hayes counts three times, with some mistakes, and the star asks for Grant'
   await picture(page, device, '1-asleep');
 
   await press(button('Fly as Hayes'));
-  await expect(radio(page)).toHaveAttribute('data-saying', 'fly-hayes');
+  await expect(game(page)).toHaveAttribute('data-saying', 'fly-hayes');
   for (let round = 0; round < 3; round++) {
     await expect(page.locator('main')).toHaveAttribute('data-round', String(round));
     await expect(caption(page)).toHaveText(/^Put \d+ in the star/, { timeout: 15_000 });
@@ -41,7 +41,7 @@ test('Hayes counts three times, with some mistakes, and the star asks for Grant'
       // Fuse with nothing in, then with two too many. Fusing again does not help: he takes them out.
       await press(button('Fuse'));
       await expect(caption(page)).toHaveText(`${goal} more to go.`);
-      await expect(radio(page)).toHaveAttribute('data-saying', `short-${goal}`);
+      await expect(game(page)).toHaveAttribute('data-saying', `short-${goal}`);
       for (let i = 0; i < goal + 2; i++) await press(button('Add 1'));
       await press(button('Fuse'));
       await expect(caption(page)).toHaveText(/^2 too many/);
@@ -61,7 +61,7 @@ test('Hayes counts three times, with some mistakes, and the star asks for Grant'
     }
   }
 
-  await expect(radio(page)).toHaveAttribute('data-saying', 'half-grant', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'half-grant', { timeout: 20_000 });
   await button('Fly as Grant').waitFor();
   await page.waitForTimeout(700);
   await picture(page, device, '5-halfway');
@@ -110,7 +110,7 @@ test('the crew talks: Darcy confesses, Nova sets the problem, the professor tell
     return hasTouch ? target.tap() : target.click();
   };
   const hears = (id: string | RegExp) =>
-    expect(radio(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
+    expect(game(page)).toHaveAttribute('data-saying', id, { timeout: 15_000 });
 
   // She called as they set out for the star.
   await hears('who-flies');
@@ -191,7 +191,7 @@ test('both brothers fly, light the star together, and wake the egg', async ({
   await press('Grant: Add 4');
   await expect(page.getByRole('button', { name: 'Hayes: Take back 1' })).toHaveCount(1);
   await press('Grant: Fuse');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'made-carbon');
+  await expect(game(page)).toHaveAttribute('data-saying', 'made-carbon');
   for (let i = 1; i < hydrogens; i++) await press('Hayes: Add 1');
   await page.waitForTimeout(500);
   await picture(page, device, '7-waiting');
@@ -201,33 +201,33 @@ test('both brothers fly, light the star together, and wake the egg', async ({
   await picture(page, device, '8-meeting');
   await page.waitForTimeout(1800);
   await picture(page, device, '9-together');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'fact-together');
+  await expect(game(page)).toHaveAttribute('data-saying', 'fact-together');
 
   await expect(main).toHaveAttribute('data-stage', 'awake', { timeout: 20_000 });
   const egg = page.getByRole('button', { name: 'Touch the egg' });
   await egg.waitFor();
   // Nobody can fly past the egg by accident.
   await expect(page.getByRole('button', { name: /^Fly as/ })).toHaveCount(0);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'egg', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'egg', { timeout: 20_000 });
   await picture(page, device, '10-egg');
   expect(await brightness(page)).toBeGreaterThan(asleep * 1.5);
   await press('Touch the egg');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'warm');
+  await expect(game(page)).toHaveAttribute('data-saying', 'warm');
   await page.waitForTimeout(1800);
   await picture(page, device, '11-stirring');
 
   // They woke their first star, so each has a badge to pin on before anyone flies again.
   const badge = (name: string) => page.getByRole('button', { name: `Pin on the badge of ${name}` });
   await expect(page.getByRole('button', { name: /^Fly as/ })).toHaveCount(0);
-  await expect(radio(page)).toHaveAttribute('data-saying', 'badges', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'badges', { timeout: 15_000 });
   await badge('Hayes').waitFor();
   await page.waitForTimeout(1500);
   await picture(page, device, '11-badges');
   // Both touch at once, and Nova has a word for each.
   for (const name of ['Hayes', 'Grant']) await badge(name).dispatchEvent('pointerdown');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'pin-hayes');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'pin-grant', { timeout: 15_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'no-badge', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'pin-hayes');
+  await expect(game(page)).toHaveAttribute('data-saying', 'pin-grant', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'no-badge', { timeout: 15_000 });
   await picture(page, device, '11-star-pilots');
 
   // Then there is another star, asleep.
@@ -344,7 +344,7 @@ test('Hayes climbs from counting to adding, then makes ten, and ten and some mor
     await picture(page, info.project.name, name);
     await press('Fuse');
     await expect(caption(page)).toHaveText(`${had} and ${more} make ${had + more}!`);
-    await expect(radio(page)).toHaveAttribute('data-saying', `sum-${had}-${more}`);
+    await expect(game(page)).toHaveAttribute('data-saying', `sum-${had}-${more}`);
     await page.waitForTimeout(700);
     await picture(page, info.project.name, `${name}-done`);
   }
@@ -380,7 +380,7 @@ test('Grant climbs past balancing: exact pieces, equal groups, then two steps', 
   await shot('13-exactly');
   for (const piece of others) await press(`Add ${piece}`);
   await press('Fuse');
-  await expect(radio(page)).toHaveAttribute('data-saying', /^made-/);
+  await expect(game(page)).toHaveAttribute('data-saying', /^made-/);
 
   const [whole = 0, groups = 1] = await problem(/^Build \d+ from \d pieces that are/);
   // Four is too few for any of these. One touch fills every place.
@@ -392,13 +392,13 @@ test('Grant climbs past balancing: exact pieces, equal groups, then two steps', 
   );
   await shot('14-alike');
   await press('Fuse');
-  await expect(radio(page)).toHaveAttribute('data-saying', /^made-/);
+  await expect(game(page)).toHaveAttribute('data-saying', /^made-/);
 
   const [start = 0, count = 1, total = 0] = await problem(/^We already have \d+\. Add \d pieces/);
   await shot('15-two-steps');
   await press(`Add ${(total - start) / count}`);
   await press('Fuse');
-  await expect(radio(page)).toHaveAttribute('data-saying', /^made-/);
+  await expect(game(page)).toHaveAttribute('data-saying', /^made-/);
   await shot('16-heavy');
   await expect.poll(async () => (await saves(page)).length).toBe(7);
   const saved = await saves(page);
@@ -423,7 +423,7 @@ test('Grant fills every place too soon, and hears how to go on', async ({
   const fours = page.getByRole('button', { name: 'Take back 4' });
   await expect(fours).toHaveCount(places);
   await press('Fuse');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'full');
+  await expect(game(page)).toHaveAttribute('data-saying', 'full');
   await page.waitForTimeout(600);
   await picture(page, info.project.name, '17-full');
   await press('Take back 4');
@@ -503,12 +503,12 @@ test('the song starts with a touch, makes way for speech, and stops when the gam
   }
 
   // Nova is calling: one part, 20 dB below speech.
-  await expect(radio(page)).not.toHaveAttribute('data-saying', '');
+  await expect(game(page)).not.toHaveAttribute('data-saying', '');
   await expect.poll(async () => (await heard()).level).toBeCloseTo(-20, 0);
   await expect.poll(async () => (await heard()).on).toBe(1);
   await expect.poll(async () => (await heard()).loud).toBeGreaterThan(0.0005);
   // When she is done the music comes back up, 8 dB below speech.
-  await expect(radio(page)).toHaveAttribute('data-saying', '', { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', '', { timeout: 30_000 });
   await expect.poll(async () => (await heard()).level, { timeout: 10_000 }).toBeCloseTo(-8, 0);
   await expect.poll(async () => (await heard()).loud).toBeGreaterThan(0.002);
 
@@ -541,7 +541,7 @@ test('the music can be turned down and off, the voices stay, and the choice is k
     const target = page.getByRole('button', { name, exact: true });
     return hasTouch ? target.tap() : target.click();
   };
-  await press('Hear it again');
+  await press('Commander Nova');
   await expect.poll(async () => (await heard()).parts, { timeout: 15_000 }).toBe(8);
   await expect.poll(async () => (await heard()).loud).toBeGreaterThan(0.0005);
   // Softer, then silent, though the crew still speaks, and remembered on the next visit.
@@ -551,13 +551,13 @@ test('the music can be turned down and off, the voices stay, and the choice is k
   await press('Music is soft');
   await expect.poll(async () => (await heard()).loud).toBeLessThan(1e-5);
   const before = (await spoken(page)).length;
-  await press('Hear it again');
+  await press('Commander Nova');
   await expect.poll(async () => (await spoken(page)).length).toBeGreaterThan(before);
   await picture(page, info.project.name, '19-off');
   await page.reload();
   await waitForEarth(page);
   await page.getByRole('button', { name: 'Music is off' }).waitFor();
-  await press('Hear it again');
+  await press('Commander Nova');
   await expect.poll(async () => (await heard()).parts, { timeout: 15_000 }).toBe(8);
   expect((await heard()).loud).toBeLessThan(1e-5);
   await press('Music is off');
@@ -621,11 +621,11 @@ for (const [before, name, words, home] of [
     }
     await expect(main).toHaveAttribute('data-stage', 'awake', { timeout: 20_000 });
     await press('Touch the egg');
-    await expect(radio(page)).toHaveAttribute('data-saying', 'guard-atlas', { timeout: 15_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', 'guard-atlas', { timeout: 15_000 });
     await page.waitForTimeout(2500);
     await picture(page, info.project.name, `22-${name}-awake`);
     await press('Open the star atlas');
-    await expect(radio(page)).toHaveAttribute('data-saying', `star-${name.toLowerCase()}`);
+    await expect(game(page)).toHaveAttribute('data-saying', `star-${name.toLowerCase()}`);
     await page.waitForTimeout(6500);
     await picture(page, info.project.name, `23-${name}-atlas`);
     await expect(caption(page)).toHaveText(words, { timeout: 15_000 });
@@ -634,11 +634,11 @@ for (const [before, name, words, home] of [
     await expect(caption(page)).toHaveText(/Another star needs us/);
     await press('Back to Nova Station');
     // At home the new star has joined the others, and Nova counts them, once.
-    await expect(radio(page)).toHaveAttribute('data-saying', home, { timeout: 15_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', home, { timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Count your stars' })).toBeVisible();
     await flyToTheStar(page);
     await press('Back to Nova Station');
-    await expect(radio(page)).toHaveAttribute('data-saying', 'station-choose');
+    await expect(game(page)).toHaveAttribute('data-saying', /^pick-/);
     // The next star can still be woken.
     await expect(main).toHaveAttribute('data-at', 'station', { timeout: 15_000 });
     await flyToTheStar(page);
@@ -716,7 +716,7 @@ test('if there is no picture when the game starts, it keeps trying', async ({ pa
   await refuseDrawing(page, 2);
   await page.reload();
   await expect(page.getByRole('status')).toHaveText('One moment. The picture is coming back.');
-  await expect(radio(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Commander Nova' })).toBeVisible();
   await waitForEarth(page);
   await expect(page.getByRole('status')).toHaveCount(0);
   // Each refusal is reported for a grown-up to find, and nothing else went wrong.
@@ -727,9 +727,9 @@ test('if there is never a picture, it asks for a grown-up', async ({ page }) => 
   await refuseDrawing(page, 1000);
   await page.reload();
   // Once a touch has allowed sound, the professor says it too, for a boy who cannot read it.
-  await page.getByRole('button', { name: 'Hear it again' }).click();
+  await page.getByRole('button', { name: 'Commander Nova' }).click();
   await expect(page.getByRole('status')).toHaveText(/Please ask a grown-up/, { timeout: 15_000 });
   await page.screenshot({ path: `screenshots/no-picture-${test.info().project.name}.png` });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'picture-gone', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'picture-gone', { timeout: 20_000 });
   forgive(/WebGL context/);
 });

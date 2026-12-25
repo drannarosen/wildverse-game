@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { caption, notes, openTheGame, picture, radio, saves, waitForEarth } from './play';
+import { caption, game, notes, openTheGame, picture, saves, waitForEarth } from './play';
 
 openTheGame();
 
@@ -53,11 +53,11 @@ test('Grant counts laps three times, and the worlds ring together', async ({
     await expect(caption(page)).toHaveCount(0);
     expect(await notes(page)).toBeGreaterThan(before);
     const said = ['worlds-right', 'worlds-right-again', 'worlds-song'][round] ?? '';
-    await expect(radio(page)).toHaveAttribute('data-saying', said, { timeout: 15_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', said, { timeout: 15_000 });
     if (round === 2) await picture(page, info.project.name, '25-together');
   }
   await expect(main).toHaveAttribute('data-trappist', 'shining', { timeout: 25_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-real');
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-real');
   const saved = await saves(page);
   expect(saved.map(({ level }) => level)).toEqual([0, 1, 2]);
   expect(saved.at(-1)).toMatchObject({ pilot: 'grant', skill: 'multiples', finished: 'flight' });
@@ -68,7 +68,7 @@ test('Grant counts laps three times, and the worlds ring together', async ({
   await page.reload();
   await waitForEarth(page);
   await press('Fly to TRAPPIST-1');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-again');
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-again');
 });
 
 test('a world with no laps is only pointed out, and a wrong beat can be mended', async ({
@@ -84,13 +84,13 @@ test('a world with no laps is only pointed out, and a wrong beat can be mended',
   const [world] = every;
   if (!world) throw new Error('no world');
   await press('Send the worlds around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-still', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-still', { timeout: 10_000 });
   await count(page, press, goal + world.beats);
   await press('Send the worlds around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-late', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-late', { timeout: 15_000 });
   await press(`Take a lap from world ${world.name}`);
   await press('Send the worlds around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-right', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-right', { timeout: 15_000 });
   // Trying it out was not saved as a try, and the mistake was.
   const saved = await saves(page);
   expect(saved.map(({ skill, misses }) => [skill, misses])).toEqual([
@@ -113,11 +113,12 @@ test('a touch calls the worlds back, and no verdict comes for the flight that ne
   await press(`Give world ${world?.name} a lap`);
   expect((await puzzle(page)).every[0]?.laps).toBe('2');
   await page.waitForTimeout(3500);
-  await expect(radio(page)).not.toHaveAttribute('data-saying', /early|late|right/);
-  // From here he can go home, and on to Jupiter.
+  await expect(game(page)).not.toHaveAttribute('data-saying', /early|late|right/);
+  // From here he can go home, and on to Jupiter, where nobody asks him again who he is.
   await press('Back to Nova Station');
   await press('Fly to Jupiter');
-  await expect(page.getByRole('button', { name: 'Play bells as Hayes' })).toBeVisible({
+  await expect(game(page)).toHaveAttribute('data-jupiter', 'playing');
+  await expect(page.getByRole('button', { name: 'Send Io around' })).toBeVisible({
     timeout: 15_000,
   });
 });

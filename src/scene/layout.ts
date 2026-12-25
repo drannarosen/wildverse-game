@@ -24,19 +24,24 @@ export const CORNER = 0.15;
 /** What he can send to the lost pod. Large, because he looks at it to know what it is. */
 export const THING = 0.24;
 export const ATLAS = 0.17;
-/** Jupiter, TRAPPIST-1 or the Sun while still far off. Each looks smaller than the part that answers. */
-export const FAR_PLACE = 0.17;
-/** The sleeping star, seen from Nova Station. */
-export const FAR_STAR = 0.22;
-/** The small Orion at Nova Station, with the stars they have woken. */
-export const FAR_ORION = 0.18;
+/** A globe over the star table at Nova Station, and Nova's pick, which is larger. */
+export const GLOBE = 0.15;
+export const PICK = 0.2;
+/** Orion on the wall there, with the stars they have woken. */
+export const WALL_ORION = 0.16;
+/** The egg in its nest. It looks smaller than the part that answers. */
+export const HOME_EGG = 0.15;
+/** Whose badge it is, beside the table. */
+export const PILOT = 0.16;
 /** The way for grown-ups is this wide. It is meant for a grown-up's finger. */
 export const GROWN_UPS = 0.2;
 /** One of the pets at Nova Station. Each looks a little larger than the part that answers. */
-export const PET = 0.19;
+export const PET = 0.21;
+/** How high the plates of a sum are, in Nova Blaster. */
+export const PLATE = 0.096;
 /** The arcade machine beside them. */
 export const MACHINE = 0.2;
-/** Our Moon looks smaller than this too. */
+/** Our Moon looks smaller than this. */
 export const MOON = 0.16;
 /** How far a bell hangs below the orbit. */
 export const HANG = 0.045;
@@ -98,11 +103,8 @@ export type Layout = {
   atlas: Spot;
   back: Spot;
   atlasTitle: Spot;
-  /** What can be flown to from Nova Station, and the button in each place that goes back there. */
-  star: Spot;
-  /** Our Moon always stands here, by station.ts. */
-  moon: Spot;
-  jupiter: Spot;
+  station: Station;
+  /** The button in each place that goes back to Nova Station. */
   leave: Spot;
   /** The way out of the star: with one brother in it, and with both. */
   out: Spot;
@@ -110,35 +112,24 @@ export type Layout = {
   orbit: Orbit;
   /** Jupiter's next two moons, only to be looked at. */
   farMoons: Record<'europa' | 'ganymede', Spot & { radius: number }>;
-  /** TRAPPIST-1 from the station, and the widest of its planets' orbits once there. */
-  trappist: Spot;
+  /** The widest of the orbits of TRAPPIST-1's planets. */
   system: Orbit;
   line: BeatLine;
   /** Each world's button that gives it a lap, and the one that takes a lap back. */
   give: (index: number, count: number) => Spot;
   less: (index: number, count: number) => Spot;
-  /** The small Orion at the station, close by like the other places. */
-  orion: Spot;
-  /** The way for grown-ups, at the station. It is as wide as `GROWN_UPS`, and a third as high. */
-  grownUps: Spot;
-  /** The pets at the station: Sophie, Nova in the middle, and Darcy. */
-  pets: (index: number) => Spot;
-  /** Nova Blaster, the arcade machine at the station, and how its screen is laid out. */
-  machine: Spot;
+  /** How the screen of Nova Blaster is laid out. */
   blaster: Arcade;
-  /** Our Sun from the station, and how its planets are laid out once there. */
-  sun: Spot;
+  /** How the planets of our Sun are laid out. */
   space: Space;
-  /** The lost pod from the station; there, while nobody plays; and aside while somebody does. */
-  signal: Spot;
+  /** The lost pod while nobody plays, and aside while somebody does. */
   pod: Spot & { radius: number };
   podAside: Spot;
   /** Beside it: the thing it calls out, the place for his answer, and what he can answer. */
   asked: Spot;
   answer: Spot;
   offer: (index: number, count: number) => Spot;
-  /** Mars from the station; there, while nobody is playing; and in a corner while somebody is. */
-  mars: Spot;
+  /** Mars while nobody is playing, and in a corner while somebody is. */
   globe: Spot & { radius: number };
   smallGlobe: Spot & { radius: number };
   /** The piece of its ground: its left edge and width, and where the ruler and its lowest mark are. */
@@ -156,15 +147,62 @@ export type Layout = {
   date: Spot;
   found: (index: number) => Spot;
   /** How wide the words at the bottom may be: between the pilots' badges, and without them. */
-  caption: { badges: number; alone: number };
+  caption: {
+    badges: number;
+    alone: number;
+    /** Beside the ship of Nova Blaster, if there is no room below it. */
+    arcade?: { left: number; width: number };
+  };
 };
+
+/** The deck of Nova Station. Its room is one picture, made by art/deck. */
+export type Station = {
+  /** How wide and high that picture is, with its middle in the middle of the screen. */
+  room: { width: number; height: number };
+  /** The middle of its window, and half the width and height of the glass. */
+  window: Spot & { across: number; up: number };
+  /** The picture of Earth, the Moon and the stars behind it: its middle, width and height. */
+  sky: Spot & { width: number; height: number };
+  /** The outline of the star table, which stands before the crew: an ellipse. */
+  table: { y: number; across: number; up: number };
+  /** The globes over it, in the order of `destinations`. */
+  globe: (index: number) => Spot;
+  /** Nova's pick floats this much higher than the others, clear of the words. */
+  lift: number;
+  /** The pets on the window seat: Sophie, Nova in the middle, and Darcy. */
+  pets: (index: number) => Spot;
+  pilots: Record<PilotId, Spot>;
+  /** Nova Blaster, and the cheese that is won there, between its ears. */
+  machine: Spot;
+  cheese: Spot;
+  orion: Spot;
+  /** The egg in its nest, and how high it is drawn. */
+  egg: Spot & { drawn: number };
+  /** The way for grown-ups. It is as wide as `GROWN_UPS`, and a third as high. */
+  grownUps: Spot;
+  /** How wide the words may be, between the badges. */
+  caption: number;
+};
+
+/**
+ * Our Moon always stands here in the picture of the sky, by station.ts: so far from its middle, in
+ * heights of the picture.
+ */
+export const moonIn = ({ x, y, height }: Station['sky']): Spot => ({
+  x: x + 0.181 * height,
+  y: y + 0.382 * height,
+});
+/** And the edge of Earth is this far below its middle, half way across. */
+export const EARTH_EDGE = 0.002;
 
 /** The screen of Nova Blaster: mice above, asteroids in seven lanes, and the ship below. */
 export type Arcade = {
   /** Where the asteroid of each lane hangs: high and low in turn, so that there is room for all. */
   rock: (index: number) => Spot;
-  /** The ship with the gold number, the sum beside or above it, and the points. */
+  /** The ship with the gold number, the sum above it, and the points. */
   gun: Spot;
+  /** How large the ship is drawn: about the distance between its guns, and a little more. */
+  ship: number;
   sum: Spot;
   points: Spot;
   /** The middle of the row of mice. */
@@ -246,9 +284,22 @@ export const wide: Layout = {
   atlas: { x: -0.58, y: 0.12 },
   back: { x: -0.58, y: -0.33 },
   atlasTitle: { x: 0, y: 0.41 },
-  star: { x: 0, y: 0.17 },
-  moon: { x: 0.181, y: 0.382 },
-  jupiter: { x: -0.4, y: 0.0915 },
+  station: {
+    room: { width: 2, height: 1 },
+    window: { x: 0, y: 0.2, across: 0.425, up: 0.23 },
+    sky: { x: 0, y: 0.106, width: 0.96, height: 0.7 },
+    table: { y: -0.42, across: 0.53, up: 0.1885 },
+    globe: (index) => ({ x: (index - 2.5) * 0.18, y: -0.352 + 0.2 * ((index - 2.5) * 0.18) ** 2 }),
+    lift: 0.016,
+    pets: (index) => ({ x: [-0.335, 0, 0.32][index] ?? 0, y: index === 1 ? -0.11 : -0.122 }),
+    pilots: { hayes: { x: -0.6, y: -0.42 }, grant: { x: 0.6, y: -0.42 } },
+    machine: { x: 0.58, y: -0.05 },
+    cheese: { x: 0.604, y: 0.07 },
+    orion: { x: -0.6, y: 0.12 },
+    egg: { x: -0.604, y: -0.185, drawn: 0.15 },
+    grownUps: { x: -0.575, y: 0.4 },
+    caption: 0.92,
+  },
   leave: { x: -0.39, y: 0.37 },
   out: { x: -0.58, y: 0.205 },
   outTogether: { x: 0, y: 0.37 },
@@ -257,32 +308,25 @@ export const wide: Layout = {
     europa: { x: 0.4, y: 0.41, radius: 0.02 },
     ganymede: { x: -0.2, y: 0.42, radius: 0.034 },
   },
-  trappist: { x: 0.42, y: 0.223 },
-  orion: { x: 0.48, y: -0.01 },
-  grownUps: { x: 0.57, y: -0.34 },
-  pets: (index) => ({ x: (index - 1) * 0.24 - 0.33, y: -0.215 }),
   system: { middle: { x: 0, y: 0.18 }, across: 0.5, down: 0.2, planet: 0.05 },
   line: { start: -0.58, step: 0.0495, middle: -0.115, lane: 0.045, numbers: -0.205 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.36 - 0.08, y: -0.33 }),
   less: (index, count) => ({ x: (index - (count - 1) / 2) * 0.36 + 0.08, y: -0.33 }),
-  machine: { x: 0.2, y: -0.215 },
   blaster: {
     // The three high ones stay clear of the buttons in the corners.
     rock: (index) => ({ x: (index - 3) * 0.18, y: index % 2 ? 0.165 : 0.01 }),
-    gun: { x: 0, y: -0.27 },
-    sum: { x: -0.43, y: -0.27 },
-    points: { x: 0.4, y: -0.27 },
+    gun: { x: 0, y: -0.358 },
+    ship: 0.2,
+    sum: { x: 0, y: -0.161 },
+    points: { x: 0.4, y: -0.3 },
     mice: { x: 0.09, y: 0.4 },
   },
-  sun: { x: -0.25, y: 0.369 },
   space: { middle: { x: 0, y: 0.06 }, across: 0.5, flat: 0.6 },
-  signal: { x: -0.14, y: 0.02 },
   pod: { x: 0, y: 0.17, radius: 0.2 },
   podAside: { x: -0.18, y: 0.17 },
   asked: { x: 0.15, y: 0.17 },
   answer: { x: 0.42, y: 0.17 },
   offer: rowsOf(4, { x: 0, y: -0.21 }, 0.28),
-  mars: { x: 0.19, y: 0.07 },
   globe: { x: 0, y: 0.08, radius: 0.31 },
   smallGlobe: { x: 0.385, y: 0.37, radius: 0.07 },
   land: { left: -0.5, width: 1.0, ruler: -0.56, foot: -0.12 },
@@ -295,7 +339,7 @@ export const wide: Layout = {
   putBack: { x: 0.6, y: -0.33 },
   date: { x: -0.09, y: 0.45 },
   found: (index) => ({ x: 0.22 + index * 0.095, y: 0.44 }),
-  caption: { badges: 0.72, alone: 0.92 },
+  caption: { badges: 0.72, alone: 0.92, arcade: { left: -0.64, width: 0.42 } },
 };
 
 const tallWhole: Board = {
@@ -336,9 +380,25 @@ export const tall: Layout = {
   atlas: { x: -0.4, y: 0.42 },
   back: { x: -0.45, y: -0.5 },
   atlasTitle: { x: 0, y: 0.5 },
-  star: { x: 0.02, y: 0.26 },
-  moon: { x: 0.261, y: 0.55 },
-  jupiter: { x: -0.32, y: 0.342 },
+  station: {
+    room: { width: 1.16, height: 1.8 },
+    window: { x: 0, y: 0.38, across: 0.43, up: 0.255 },
+    sky: { x: 0, y: 0.27, width: 1, height: 0.8 },
+    table: { y: -0.622, across: 0.556, up: 0.1855 },
+    globe: (index) => ({
+      x: (index - 2.5) * 0.178,
+      y: -0.53 + 0.12 * ((index - 2.5) * 0.178) ** 2,
+    }),
+    lift: 0,
+    pets: (index) => ({ x: [-0.42, -0.15, 0.115][index] ?? 0, y: index === 1 ? -0.28 : -0.29 }),
+    pilots: { hayes: { x: -0.43, y: -0.69 }, grant: { x: 0.43, y: -0.69 } },
+    machine: { x: 0.455, y: -0.3 },
+    cheese: { x: 0.448, y: -0.195 },
+    orion: { x: 0, y: -0.055 },
+    egg: { x: -0.433, y: 0, drawn: 0.117 },
+    grownUps: { x: -0.47, y: 0.665 },
+    caption: 0.6,
+  },
   leave: { x: -0.29, y: 0.67 },
   out: { x: -0.48, y: 0.39 },
   outTogether: { x: 0, y: 0.67 },
@@ -347,32 +407,25 @@ export const tall: Layout = {
     europa: { x: 0.3, y: 0.55, radius: 0.024 },
     ganymede: { x: -0.08, y: 0.58, radius: 0.04 },
   },
-  trappist: { x: 0.38, y: 0.37 },
-  orion: { x: 0.38, y: 0.12 },
-  grownUps: { x: 0.44, y: -0.58 },
-  pets: (index) => ({ x: (index - 1) * 0.29, y: -0.3 }),
   system: { middle: { x: 0, y: 0.31 }, across: 0.49, down: 0.25, planet: 0.052 },
   line: { start: -0.5, step: 0.0435, middle: -0.075, lane: 0.055, numbers: -0.185 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.3, y: -0.33 }),
   less: (index, count) => ({ x: (index - (count - 1) / 2) * 0.3, y: -0.49 }),
-  machine: { x: 0.3, y: -0.09 },
   blaster: {
     rock: (index) => ({ x: (index - 3) * 0.158, y: index % 2 ? 0.24 : 0.0 }),
     gun: { x: 0, y: -0.49 },
+    ship: 0.24,
     sum: { x: 0, y: -0.215 },
     points: { x: 0.36, y: -0.44 },
     mice: { x: 0, y: 0.51 },
   },
-  sun: { x: -0.1, y: 0.569 },
   space: { middle: { x: 0, y: 0.13 }, across: 0.5, flat: 0.8 },
-  signal: { x: 0.1, y: 0.05 },
   pod: { x: 0, y: 0.3, radius: 0.24 },
   podAside: { x: 0, y: 0.44 },
   asked: { x: -0.15, y: 0.1 },
   answer: { x: 0.15, y: 0.1 },
   offer: (index, count) =>
     rowsOf(count > 3 ? 2 : 3, { x: 0, y: -0.37 }, count > 3 ? 0.28 : 0.3)(index, count),
-  mars: { x: -0.25, y: 0.14 },
   globe: { x: 0, y: 0.14, radius: 0.4 },
   smallGlobe: { x: 0.1, y: 0.58, radius: 0.13 },
   land: { left: -0.42, width: 0.86, ruler: -0.47, foot: -0.03 },

@@ -110,6 +110,61 @@ test('Nova Blaster: too much is no harm, and a second touch lets a rock go', asy
   expect(await saves(page)).toMatchObject([{ skill: 'totals', cleared: false, goal }]);
 });
 
+test('Nova Blaster: the ship, the mice and the empty sky answer a touch too', async ({
+  page,
+}, info) => {
+  await start(page, 'Grant');
+  const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+  const upright = height > width;
+  const unit = Math.min(height / (upright ? 1.54 : 1), width / (upright ? 1.16 : 1.36));
+  const before = await seen(page);
+  for (const [what, x, y] of [
+    ['ship', 0, upright ? -0.49 : -0.36],
+    ['mice', upright ? 0.08 : 0.17, upright ? 0.51 : 0.4],
+    ['sky', upright ? -0.4 : -0.6, upright ? -0.4 : -0.2],
+  ] as const) {
+    const heard = await notes(page);
+    await page.mouse.click(width / 2 + x * unit, height / 2 - y * unit);
+    await expect(arcade(page)).toHaveAttribute('data-answered', what);
+    expect(await notes(page)).toBeGreaterThan(heard);
+    await page.waitForTimeout(250);
+    await picture(page, info.project.name, `97-touched-${what}`);
+  }
+  // It is only for fun.
+  expect(await seen(page)).toEqual(before);
+  expect(await saves(page)).toHaveLength(0);
+});
+
+test('Nova Blaster: the words never cover the ship or his sum', async ({ page }) => {
+  await start(page, 'Grant');
+  await expect(caption(page)).not.toHaveText('');
+  const words = await page.locator('.caption').boundingBox();
+  for (const part of ['.gold-number', '.sum', '.points']) {
+    const box = await arcade(page).locator(part).boundingBox();
+    if (!words || !box) throw new Error(`no ${part}`);
+    const apart =
+      words.x + words.width < box.x ||
+      box.x + box.width < words.x ||
+      box.y + box.height < words.y ||
+      words.y + words.height < box.y;
+    expect(apart, part).toBe(true);
+  }
+});
+
+test('Nova Station: where pictures come too slowly to play, a grown-up is told', async ({
+  page,
+}) => {
+  await expect(page.locator('.slow-note')).toHaveCount(0);
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), 300);
+  });
+  await page.reload();
+  const note = page.locator('.slow-note');
+  await expect(note).toContainText('For a grown-up', { timeout: 30_000 });
+  await note.getByRole('button', { name: 'Close' }).click();
+  await expect(note).toHaveCount(0);
+});
+
 test('Nova Blaster: Hayes counts dots', async ({ page }, info) => {
   await start(page, 'Hayes');
   await expect(caption(page)).toHaveText(/Count the dots/, { timeout: 15_000 });
@@ -160,8 +215,9 @@ test('Nova Blaster: back at Nova Station everything is there again', async ({ pa
   await press(page, 'Back to Nova Station');
   await expect(arcade(page)).toHaveCount(0);
   await waitForEarth(page);
-  // And in again, with a new picture.
-  await start(page, 'Grant');
+  // And in again, with a new picture. He has said who he is.
+  await press(page, 'Play Nova Blaster');
+  await expect(arcade(page).locator('.rock[data-here]')).toHaveCount(7);
   await expect.poll(() => brightness(page, 'below')).toBeGreaterThan(15);
 });
 

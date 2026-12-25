@@ -16,8 +16,8 @@ export const cast: Record<Speaker, { name: string; color: string }> = {
 type Props = {
   spot: Spot;
   saying: Line | null;
-  /** Whose face is in it. Nobody's while the pets are there themselves. */
-  face: Speaker | null;
+  /** Whose face is in it. */
+  face: Speaker;
   onPress: () => void;
 };
 
@@ -26,8 +26,8 @@ type Props = {
  * again. There is no drawing of the professor, who has only the sign of the radio.
  */
 export function Radio({ spot, saying, face, onPress }: Props) {
-  const { color } = cast[saying?.who ?? face ?? 'nova'];
-  const pet = face !== null && isPet(face) ? face : null;
+  const { color } = cast[saying?.who ?? face];
+  const pet = isPet(face) ? face : null;
   return (
     <Touch
       className="radio"

@@ -101,10 +101,15 @@ const SPARKS = 90;
 const PIECES = 20;
 /** Three rocks and a saucer, and the same again if he is very quick. */
 const BLASTS = 8;
+/** How long a touch on the empty sky is seen. */
+const DUST = 0.6;
 
 type Piece = { way: Vector3; axis: Vector3; spin: number; size: number };
+/** Rocks leave pieces, saucers do not, and dust is only sparks and a ring. */
+type Kind = 'rock' | 'saucer' | 'dust';
 type Blast = {
   group: Group;
+  flame: Mesh;
   fire: ShaderMaterial;
   wave: ShaderMaterial;
   sparks: ShaderMaterial;
@@ -113,7 +118,7 @@ type Blast = {
   at: Vector3;
   start: number;
   size: number;
-  stony: boolean;
+  kind: Kind;
 };
 
 /** Everything that is blowing up. Each blast is made once, and used again and again. */
@@ -187,7 +192,8 @@ export class Blasts {
         };
       });
       const at = new Vector3();
-      return { group, fire, wave, sparks, ring, pieces, at, start: -99, size: 1, stony: true };
+      const quiet = { start: -99, size: 1, kind: 'rock' } as const;
+      return { group, flame, fire, wave, sparks, ring, pieces, at, ...quiet };
     });
     this.stones = new InstancedMesh(rockShape(77, 5), rockMaterial(77), BLASTS * PIECES);
     this.stones.frustumCulled = false;
@@ -195,12 +201,13 @@ export class Blasts {
     for (let i = 0; i < BLASTS * PIECES; i++) this.stones.setColorAt(i, this.heat.setRGB(0, 0, 0));
   }
 
-  /** `size` is the radius of what blows up. Stony things leave pieces. */
-  start(at: Place, size: number, tint: Color, now: number, stony: boolean) {
+  /** `size` is the radius of what blows up. */
+  start(at: Place, size: number, tint: Color, now: number, kind: Kind) {
     const blast = this.all[this.next++ % BLASTS];
     if (!blast) return;
     blast.at.set(at.x, at.y, at.z);
-    Object.assign(blast, { start: now, size, stony });
+    Object.assign(blast, { start: now, size, kind });
+    blast.flame.visible = kind !== 'dust';
     for (const material of [blast.fire, blast.wave]) {
       material.uniforms.uTint?.value.copy(tint);
     }
@@ -217,7 +224,8 @@ export class Blasts {
   update(now: number, pixels: number, calm: boolean) {
     for (const [nth, blast] of this.all.entries()) {
       const seconds = now - blast.start;
-      const age = seconds / SECONDS;
+      const dust = blast.kind === 'dust';
+      const age = seconds / (dust ? DUST : SECONDS);
       const on = age >= 0 && age < 1;
       blast.group.visible = on;
       if (on) {
@@ -227,14 +235,15 @@ export class Blasts {
           if (uniforms.uAge) uniforms.uAge.value = age;
         const { uAge } = blast.wave.uniforms;
         if (uAge) uAge.value = Math.min(age * 1.7, 1);
-        blast.ring.scale.setScalar(calm ? 0 : 2.6);
+        // The ring is all that is left of dust when nothing may fly about.
+        blast.ring.scale.setScalar(calm && !dust ? 0 : 2.6);
         const { uPixels } = blast.sparks.uniforms;
         if (uPixels) uPixels.value = calm ? 0 : pixels;
       }
       for (const [i, { way, axis, spin, size }] of blast.pieces.entries()) {
         const flown = (1 - Math.exp(-seconds * 1.7)) / 1.1;
         const shrunk = Math.max(1 - Math.max(age - 0.25, 0) / 0.55, 0);
-        const shown = on && blast.stony && !calm ? size * shrunk * blast.size : 0;
+        const shown = on && blast.kind === 'rock' && !calm ? size * shrunk * blast.size : 0;
         this.place
           .copy(way)
           .multiplyScalar(flown * blast.size)

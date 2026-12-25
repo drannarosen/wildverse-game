@@ -41,7 +41,8 @@ Each is a reusable game that gets deeper for years, set inside the story.
 3. **Nova Blaster** (quick sums; built 2026-12-24). An arcade machine at Nova Station. Rocks that make the gold number together blow up.
    - *Hayes:* counts dots to 3, then to 6, then digits to 7. After that, Grant's levels.
    - *Grant:* make 8 to 10; 11 to 17; exactly three rocks; tens to 100; one rock takes away; two-digit sums to 60; three rocks with taking away; multiplying to 20, then to 72.
-   - The order is mine, after the Common Core grades as I remember them. His first games find where he starts.
+   - The order is that of the Common Core, checked against its text on 2026-12-25: to 20, three numbers and tens in [grade 1](https://www.thecorestandards.org/Math/Content/1/OA/), two-digit
+     sums in [grade 2](https://www.thecorestandards.org/Math/Content/2/NBT/), multiplying in [grade 3](https://www.thecorestandards.org/Math/Content/3/OA/). Three rocks with taking away is ours. His first games find where he starts.
    - *Later, if he likes it:* rocks that split into equal parts, for dividing.
 4. **Dinosaur Rescue** (sorting, comparing, measuring, patterns).
 5. **Cosmic Sandbox** (real gravity; cause and effect, prediction). A boy throws a world and sees which of three ways it goes.

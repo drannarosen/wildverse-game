@@ -45,10 +45,7 @@ test('Nova Station: only a long hold opens the page for grown-ups', async ({ pag
   await expect(page.getByRole('button', { name: 'Save a copy' })).toBeDisabled();
   // The crew does not talk over a grown-up who reads.
   await page.waitForTimeout(9000);
-  await expect(page.getByRole('button', { name: 'Hear it again' })).toHaveAttribute(
-    'data-saying',
-    '',
-  );
+  await expect(page.locator('main')).toHaveAttribute('data-saying', '');
   await picture(page, info.project.name, '55-grown-ups');
   await page.getByRole('button', { name: 'Back to the game' }).click();
   await expect(sheet(page)).toHaveCount(0);

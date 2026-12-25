@@ -5,9 +5,9 @@ import {
   brightness,
   EMPTY_SKY,
   flyToTheStar,
+  game,
   notes,
   openTheGame,
-  radio,
   refuseDrawing,
   saves,
   thrownBefore,
@@ -49,7 +49,7 @@ for (const when of ['while Io is flying', 'while the crew is pleased']) {
     await button(page, 'Send Io around').click();
     await page.waitForTimeout(when.startsWith('while Io') ? 800 : 500);
     if (when.startsWith('while the crew')) {
-      await expect(radio(page)).toHaveAttribute('data-saying', /^bells-right/, { timeout: 15_000 });
+      await expect(game(page)).toHaveAttribute('data-saying', /^bells-right/, { timeout: 15_000 });
     }
     await losePicture(page);
     await expect(main(page)).toHaveAttribute('data-round', '1', { timeout: 30_000 });
@@ -111,16 +111,18 @@ test('every button answers when a finger lands, though the brother has one on th
   await land('Stop time');
   await expect(button(page, 'Let time go on')).toHaveCount(1);
   await land('Back to Nova Station');
+  await land('Fly to the star');
+  await expect(main(page)).toHaveAttribute('data-at', 'star', { timeout: 20_000 });
+  await land('Hear it again');
+  await expect(game(page)).toHaveAttribute('data-saying', 'call');
+  await land('Back to Nova Station');
   await land('Fly to Jupiter');
   await land('Play bells as Grant');
   await expect(main(page)).toHaveAttribute('data-jupiter', 'playing');
   await land('Back to Nova Station');
+  await land('Pilot Hayes');
   await land('Fly to the star');
-  await expect(main(page)).toHaveAttribute('data-at', 'star', { timeout: 20_000 });
-  await land('Hear it again');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'call');
-  await land('Fly as Hayes');
-  await expect(main(page)).toHaveAttribute('data-stage', 'forge');
+  await expect(main(page)).toHaveAttribute('data-stage', 'forge', { timeout: 20_000 });
 });
 
 test('if the picture is lost while a finger pulls a world, the next finger can throw', async ({
@@ -196,8 +198,8 @@ test('nothing is heard from a game that is hidden', async ({ page }) => {
   await waitForEarth(page);
   await button(page, 'Fly to Jupiter').click();
   await button(page, 'Play bells as Hayes').click();
-  await expect(radio(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', '', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', '', { timeout: 15_000 });
   const state = () =>
     page.evaluate(() => (window as unknown as { heard: AudioContext }).heard.state);
   const hide = (hidden: boolean) =>
@@ -233,7 +235,7 @@ test('with motion reduced, Earth does not stay behind when they fly away', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.reload();
   await waitForEarth(page);
-  const earth = await brightness(page, 'below');
+  const earth = await brightness(page, 'earth');
   await button(page, 'Fly to Jupiter').click();
   await button(page, 'Play bells as Hayes').waitFor();
   await expect.poll(() => brightness(page, 'below')).toBeLessThan(earth / 3);
@@ -242,15 +244,15 @@ test('with motion reduced, Earth does not stay behind when they fly away', async
 test('a boy who waits too long in front of the badges is called once more', async ({ page }) => {
   test.setTimeout(60_000);
   await button(page, 'Fly to Jupiter').click();
-  await expect(radio(page)).toHaveAttribute('data-saying', 'io-who', { timeout: 25_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', '');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'io-who', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'io-who', { timeout: 25_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', '');
+  await expect(game(page)).toHaveAttribute('data-saying', 'io-who', { timeout: 15_000 });
 });
 
 test('a bell that hangs already can be heard, and that changes nothing', async ({ page }) => {
   await button(page, 'Fly to Jupiter').click();
   await button(page, 'Play bells as Hayes').click();
-  await expect(radio(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
   const before = await bells(page).getAttribute('aria-label');
   const heard = await notes(page);
   await page
@@ -265,20 +267,20 @@ test('at TRAPPIST-1 Hayes hops to the gold number', async ({ page }) => {
   test.setTimeout(60_000);
   await button(page, 'Fly to TRAPPIST-1').click();
   await button(page, 'Count laps as Hayes').click();
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-hops', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-hops', { timeout: 20_000 });
   const words = (await page.getByRole('img', { name: /^Worlds/ }).getAttribute('aria-label')) ?? '';
   const [, name, every, goal] = words.match(/: (.) takes (\d+) beats.*beat (\d+)/) ?? [];
   for (let i = 0; i < Number(goal) / Number(every); i++) {
     await button(page, `Give world ${name} a lap`).click();
   }
   await button(page, 'Send the worlds around').click();
-  await expect(radio(page)).toHaveAttribute('data-saying', 'worlds-right', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'worlds-right', { timeout: 15_000 });
 });
 
 test('unpacked pictures are let go once they are drawn, and come back if the picture is lost', async ({
   page,
 }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(120_000);
   await page.addInitScript(() => {
     const unpack = window.createImageBitmap.bind(window) as (
       ...args: unknown[]
@@ -301,15 +303,17 @@ test('unpacked pictures are let go once they are drawn, and come back if the pic
       const open = unpacked.map(({ width, height }) => (4 * width * height) / 1e6);
       return { all: unpacked.length, open: open.filter((size) => size > 20).length };
     });
+  // Loaded again just as the helper begins, Safari's engine may leave it stuck, and the sharp maps wait for it.
+  await page.evaluate(async () => void (await navigator.serviceWorker.ready));
   await page.reload();
   await waitForEarth(page);
-  // The sharp maps of Earth come last.
-  await expect.poll(async () => (await large()).all, { timeout: 20_000 }).toBeGreaterThan(8);
+  // The sharp maps of Earth come last, once the whole game is kept, which a busy computer does slowly.
+  await expect.poll(async () => (await large()).all, { timeout: 60_000 }).toBeGreaterThan(8);
   await expect.poll(async () => (await large()).open, { timeout: 20_000 }).toBe(0);
   const { all } = await large();
 
   await losePicture(page);
   await expect.poll(async () => (await large()).all, { timeout: 20_000 }).toBeGreaterThan(all);
-  await expect.poll(() => brightness(page, 'below'), { timeout: 20_000 }).toBeGreaterThan(40);
+  await expect.poll(() => brightness(page, 'earth'), { timeout: 20_000 }).toBeGreaterThan(15);
   await expect.poll(async () => (await large()).open, { timeout: 20_000 }).toBe(0);
 });

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { destinations } from '../content/destinations';
 import { type ForgeSkill, forgeSkills, levelsOf, sharedFusion } from '../content/forgeLevels';
 import { marsPlaces, placeNames } from '../content/marsPlaces';
 import { lapsLevels, ringLevels } from '../content/rhythmLevels';
@@ -10,7 +11,7 @@ import { RULERS } from '../game/heights';
 import { pilotSkill, pilots } from '../game/mission';
 import { BEATS } from '../game/rhythm';
 import { things } from '../game/sandbox';
-import { ROCK, SWAY } from './drift';
+import { ROCK, SWAY, shipBox } from './drift';
 import {
   ATLAS,
   AWARD,
@@ -22,27 +23,31 @@ import {
   CORNER,
   DOTS_BELOW,
   EGG,
-  FAR_ORION,
-  FAR_PLACE,
-  FAR_STAR,
   FORGE_STEP,
   FUSE,
+  GLOBE,
   GROWN_UPS,
+  HOME_EGG,
   LOADED,
   layoutFor,
   MACHINE,
   MOON,
+  moonIn,
   onLine,
   onOrbit,
   orbitOf,
   PET,
+  PICK,
   PIECE,
+  PILOT,
   PLANET,
+  PLATE,
   type Spot,
   scalesOf,
   THING,
   tall,
   unitOf,
+  WALL_ORION,
   wide,
 } from './layout';
 
@@ -70,9 +75,11 @@ test('nothing to touch is smaller than 2 cm on an 11-inch iPad, either way up', 
     EGG,
     CORNER,
     ATLAS,
-    FAR_ORION,
-    FAR_PLACE,
-    FAR_STAR,
+    GLOBE,
+    PICK,
+    PILOT,
+    WALL_ORION,
+    HOME_EGG,
     MOON,
     PET,
     MACHINE,
@@ -94,9 +101,8 @@ describe.each([
   ['on its side', wide],
   ['upright', tall],
 ])('%s', (_, layout) => {
-  const { radio, music, badges, egg, atlas, back, jupiter, leave, orbit, out, outTogether } =
-    layout;
-  const { trappist: farOff, system, line } = layout;
+  const { radio, music, badges, egg, atlas, back, leave, orbit, out, outTogether } = layout;
+  const { system, line, station } = layout;
   const corners: Button[] = [
     { ...radio, size: CORNER, name: 'radio' },
     { ...music, size: CORNER, name: 'music' },
@@ -128,26 +134,43 @@ describe.each([
     ];
   };
 
-  test('at Nova Station no two places to fly to touch, and none is over the Moon', () => {
-    const places = [
-      ...[...corners, { ...layout.moon, size: MOON, name: 'the Moon' }],
-      { ...layout.star, size: FAR_STAR, name: 'the star' },
-      { ...jupiter, size: FAR_PLACE, name: 'Jupiter' },
-      { ...farOff, size: FAR_PLACE, name: 'TRAPPIST-1' },
-      { ...layout.mars, size: FAR_PLACE, name: 'Mars' },
-      { ...layout.signal, size: FAR_PLACE, name: 'the pod' },
-      { ...layout.sun, size: FAR_PLACE, name: 'the Sun' },
-      { ...layout.orion, size: FAR_ORION, name: 'Orion' },
-      { ...layout.grownUps, size: GROWN_UPS, name: 'the way for grown-ups' },
-      ...[0, 1, 2].map((i) => ({ ...layout.pets(i), size: PET, name: `pet ${i}` })),
-      { ...layout.machine, size: MACHINE, name: 'the arcade machine' },
-    ];
-    expect(clashes(places)).toEqual([]);
+  test('at Nova Station no two things to touch are over each other, whatever Nova picks', () => {
+    const { pilots: badge } = station;
+    for (const pick of destinations.keys()) {
+      const places = [
+        { ...music, size: CORNER, name: 'music' },
+        { ...moonIn(station.sky), size: MOON, name: 'the Moon' },
+        ...destinations.map((name, i) => ({
+          x: station.globe(i).x,
+          y: station.globe(i).y + (i === pick ? station.lift : 0),
+          ...{ size: i === pick ? PICK : GLOBE, name },
+        })),
+        ...pilots.map((name) => ({ ...badge[name], size: PILOT, name })),
+        { ...station.orion, size: WALL_ORION, name: 'Orion' },
+        { ...station.egg, size: HOME_EGG, name: 'the egg' },
+        { ...station.grownUps, size: GROWN_UPS, name: 'the way for grown-ups' },
+        ...[0, 1, 2].map((i) => ({ ...station.pets(i), size: PET, name: `pet ${i}` })),
+        { ...station.machine, size: MACHINE, name: 'the arcade machine' },
+      ];
+      expect(clashes(places), destinations[pick]).toEqual([]);
+    }
   });
 
-  test('what is drawn far off is in the middle of what answers a touch', () => {
+  test('at Nova Station the crew sit side by side, clear of the machine', () => {
+    // The drawings stand out over what answers a touch. How far is in app.css.
+    const crew = [0, 1, 2].map((i) => ({ ...station.pets(i), across: 1.24 * PET }));
+    const drawn = [...crew, { ...station.machine, across: MACHINE }];
+    for (const [i, a] of drawn.entries()) {
+      expect(Math.abs(a.x) + a.across / 2).toBeLessThan(layout.width / 2);
+      const next = drawn[i + 1];
+      if (next)
+        expect(next.x - a.x, `${i} and the next`).toBeGreaterThan((a.across + next.across) / 2);
+    }
+  });
+
+  test('a place far off is in the middle of the window', () => {
     // A scene seen at a third of its size, whose own middle is not at zero.
-    const [spot, middle] = [layout.trappist, layout.system.middle];
+    const [spot, middle] = [station.window, layout.system.middle];
     const from = aimed(spot, middle, 0.35);
     expect(from.x + middle.x * 0.35).toBeCloseTo(spot.x);
     expect(from.y + middle.y * 0.35).toBeCloseTo(spot.y);
@@ -300,7 +323,7 @@ describe.each([
   });
 
   test('at Nova Blaster no two rocks can touch, and none comes near another button', () => {
-    const { rock, gun, mice } = layout.blaster;
+    const { rock, mice, sum } = layout.blaster;
     const always = [...corners, { ...leave, size: CORNER, name: 'leave' }];
     const ships = pilots.map((pilot) => ({ ...badges[pilot], size: BADGE, name: pilot }));
     expect(clashes([...always, ...ships])).toEqual([]);
@@ -317,10 +340,16 @@ describe.each([
     }
     for (const i of lanes) {
       expect(rock(i).y + SWAY.up + ROCK / 2).toBeLessThan(mice.y - 0.06);
-      expect(rock(i).y - SWAY.up - ROCK / 2).toBeGreaterThan(gun.y + 0.1);
+      expect(rock(i).y - SWAY.up - ROCK / 2).toBeGreaterThan(sum.y + PLATE / 2);
     }
-    // The crew's words are below the ship.
-    expect(gun.y - 0.09).toBeGreaterThan(-layout.height / 2 + 0.13);
+    // Below the rocks is his sum, below that the ship, and nothing covers either.
+    const ship = shipBox(layout, true);
+    expect(sum.x).toBe(ship.x);
+    expect(sum.y - PLATE / 2).toBeGreaterThan(ship.top - 0.005);
+    expect(ship.bottom).toBeGreaterThan(-layout.height / 2);
+    const { arcade } = layout.caption;
+    if (arcade) expect(arcade.left + arcade.width + 0.03).toBeLessThan(ship.x - ship.half);
+    else expect(ship.bottom).toBeGreaterThan(-layout.height / 2 + 0.13);
   });
 
   test('no planet touches the next one on the starting line, or the star', () => {

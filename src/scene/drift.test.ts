@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { LANES } from '../game/blaster';
-import { COMING, pathOf, ROCK, rockAt, rockStill, seenAt } from './drift';
+import { COMING, pathOf, ROCK, rockAt, rockStill, seenAt, shipBox, touchedAt } from './drift';
 import { tall, wide } from './layout';
 
 const paths = Array.from({ length: 70 }, (_, id) => pathOf(id, id % LANES, 3));
@@ -11,6 +11,19 @@ describe.each([
 ])('%s', (_, layout) => {
   const seen = (id: number, now: number) =>
     seenAt(rockAt(paths[id] as (typeof paths)[0], now, layout), layout.height);
+
+  test('a touch beside the rocks finds the ship, the mice or the sky', () => {
+    const { gun, mice, rock } = layout.blaster;
+    expect(touchedAt(gun, layout, true)).toBe('ship');
+    expect(touchedAt({ x: mice.x + 0.2, y: mice.y - 0.05 }, layout, true)).toBe('mice');
+    expect(touchedAt({ x: rock(3).x + 0.1, y: rock(3).y }, layout, true)).toBe('sky');
+    expect(touchedAt({ x: -0.5, y: -0.2 }, layout, true)).toBe('sky');
+    // Before a game the ship is larger, and the mice fly past.
+    const start = shipBox(layout, false);
+    expect(start.half).toBeGreaterThan(shipBox(layout, true).half);
+    expect(touchedAt(start, layout, false)).toBe('ship');
+    expect(touchedAt(mice, layout, false)).toBe('sky');
+  });
 
   test('an asteroid comes from far away, grows all the while, and then keeps its size', () => {
     for (const id of paths.keys()) {

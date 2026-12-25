@@ -3,6 +3,7 @@ import { seededRandom } from '../src/game/random';
 import { levelFor } from '../src/learning/ladder';
 import {
   EMPTY_SKY,
+  game,
   notes,
   openTheGame,
   picture,
@@ -59,12 +60,12 @@ test('Grant lands by three flags on Mars, and the ship flies just as far as he s
     const before = await notes(page);
     await press('Fly the ship');
     const said = ['mars-right', 'mars-right-again', 'mars-dig'][round] ?? '';
-    await expect(radio(page)).toHaveAttribute('data-saying', said, { timeout: 15_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', said, { timeout: 15_000 });
     expect(await notes(page)).toBeGreaterThan(before);
     if (round === 2) await picture(page, info.project.name, '71-landed');
   }
   await expect(main).toHaveAttribute('data-mars', 'shining', { timeout: 25_000 });
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-laser');
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-laser');
   const saved = await saves(page);
   expect(saved.map(({ level }) => level)).toEqual([0, 1, 2]);
   expect(saved.at(-1)).toMatchObject({ pilot: 'grant', skill: 'heights', finished: 'flight' });
@@ -74,7 +75,7 @@ test('Grant lands by three flags on Mars, and the ship flies just as far as he s
   await page.reload();
   await waitForEarth(page);
   await press('Fly to Mars');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-again');
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-again');
 });
 
 test('on Mars a ship with nothing set stays where it is, and a wrong height can be mended', async ({
@@ -88,13 +89,13 @@ test('on Mars a ship with nothing set stays where it is, and a wrong height can 
   await ship(page).waitFor();
   const { from, to } = await heights(page);
   await press('Fly the ship');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-still', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-still', { timeout: 10_000 });
   await set(page, press, to - from + 1);
   await press('Fly the ship');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-over', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-over', { timeout: 15_000 });
   await press('Down 1');
   await press('Fly the ship');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
   const saved = await saves(page);
   expect(saved.map(({ skill, misses }) => [skill, misses])).toEqual([
     ['heights', 0],
@@ -129,7 +130,7 @@ test('on Mars below zero is explained, even when the flight began with an old pr
   expect(Math.min(from, to)).toBeGreaterThanOrEqual(0);
   await set(page, press, to - from);
   await press('Fly the ship');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
   // The first words about it, because Darcy's hint would explain it later anyway.
   const words = radio(page).and(
     page.locator('[data-saying="mars-below"], [data-saying="mars-far"]'),
@@ -148,7 +149,7 @@ test('on Mars Grant goes below zero, and a touch calls the ship back', async ({
   await playedBefore(page, [wentDown], 'station');
   await press('Fly to Mars');
   await press('Land the ship as Grant');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-below', { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-below', { timeout: 20_000 });
   const { from, to } = await heights(page);
   expect(Math.min(from, to)).toBeLessThan(0);
   const way = Math.sign(to - from);
@@ -158,8 +159,8 @@ test('on Mars Grant goes below zero, and a touch calls the ship back', async ({
   await set(page, press, way);
   expect((await heights(page)).set).toBe(to - from);
   await page.waitForTimeout(3500);
-  await expect(radio(page)).not.toHaveAttribute('data-saying', /mountain|over|hanging|ground/);
+  await expect(game(page)).not.toHaveAttribute('data-saying', /mountain|over|hanging|ground/);
   await press('Fly the ship');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'mars-right', { timeout: 15_000 });
   await picture(page, info.project.name, '72-below-zero');
 });

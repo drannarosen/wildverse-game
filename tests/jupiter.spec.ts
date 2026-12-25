@@ -1,11 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import {
   caption,
-  flyToTheStar,
+  game,
   notes,
   openTheGame,
   picture,
-  radio,
   refuseDrawing,
   saves,
   waitForEarth,
@@ -61,7 +60,7 @@ test('Hayes mends three rings of bells, and Jupiter lights up', async ({
     await jupiter(page, 'playing');
     // He hears the bells before anyone asks which is missing.
     const before = await notes(page);
-    await expect(radio(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
+    await expect(game(page)).toHaveAttribute('data-saying', /^bells-which/, { timeout: 25_000 });
     expect(await notes(page)).toBeGreaterThan(before);
     const answer = missing(await around(page));
 
@@ -76,7 +75,7 @@ test('Hayes mends three rings of bells, and Jupiter lights up', async ({
     await expect(caption(page)).toHaveCount(0);
   }
   await jupiter(page, 'shining');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'io-lights');
+  await expect(game(page)).toHaveAttribute('data-saying', 'io-lights');
   await page.waitForTimeout(1500);
   await picture(page, device, '21-lights');
 
@@ -91,7 +90,7 @@ test('Hayes mends three rings of bells, and Jupiter lights up', async ({
   await page.reload();
   await waitForEarth(page);
   await press('Fly to Jupiter');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'io-again');
+  await expect(game(page)).toHaveAttribute('data-saying', 'io-again');
 });
 
 const wrongFor = (answer: string | undefined) => (answer === 'small' ? 'big' : 'small');
@@ -107,14 +106,14 @@ test('a gap in the bells is only pointed out, and a wrong bell falls off', async
   await bells(page).waitFor();
   const [answer] = missing(await around(page));
   await press('Send Io around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'bells-gap', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'bells-gap', { timeout: 10_000 });
   await press(`Hang the ${wrongFor(answer)} bell`);
   await press('Send Io around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'bells-wrong', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'bells-wrong', { timeout: 10_000 });
   await expect.poll(() => around(page)).toContain('empty');
   await press(`Hang the ${answer} bell`);
   await press('Send Io around');
-  await expect(radio(page)).toHaveAttribute('data-saying', 'bells-right', { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-saying', 'bells-right', { timeout: 10_000 });
   // Listening was not saved as a try, and the mistake was.
   const saved = await saves(page);
   expect(saved.map(({ skill, misses }) => [skill, misses])).toEqual([
@@ -139,11 +138,12 @@ test('a touch is answered while Io is still flying, and he can leave in the midd
   await expect.poll(() => around(page)).toContain('empty');
   // Calling Io back brings no verdict on the lap that never ended.
   await page.waitForTimeout(5500);
-  await expect(radio(page)).not.toHaveAttribute('data-saying', /wrong|right/);
+  await expect(game(page)).not.toHaveAttribute('data-saying', /wrong|right/);
 
+  // Then it is his brother's turn.
   await press('Back to Nova Station');
-  await flyToTheStar(page);
-  await press('Fly as Hayes');
+  await press('Pilot Hayes');
+  await press('Fly to the star');
   await press('Add 1');
   await expect(page.getByRole('button', { name: 'Take back 1' })).toHaveCount(1);
 });

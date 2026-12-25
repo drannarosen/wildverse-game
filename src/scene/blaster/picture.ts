@@ -44,12 +44,14 @@ import {
   rockAt,
   rockStill,
   seenAt,
+  shipSpot,
+  type Touched,
   VIEW,
 } from '../drift';
 import { type Layout, pilotLook, type Spot } from '../layout';
 import { Backdrop } from './backdrop';
 import { Beams, Blasts, makeReticle } from './blast';
-import { makeCheese, makeSaucer, makeShip, type Saucer } from './craft';
+import { HEAD, makeCheese, makeSaucer, makeShip, type Saucer } from './craft';
 import { mirrored, SUN } from './light';
 import { rockMaterial, rockShape } from './rocks';
 import { Sharpness } from './sharpness';
@@ -66,7 +68,13 @@ export type Scenery = {
   onStep: (step: number) => void;
   /** Something blows up. A rock is small, a saucer larger, and the big mouse is the largest. */
   onBlast: (size: number) => void;
+  /** Where a finger came down last, beside the rocks. */
+  poke: Poke | null;
+  /** This device is too slow for it, even with the least in the picture. */
+  onSlow: () => void;
 };
+
+export type Poke = { spot: Spot; what: Touched };
 
 const TINT = {
   bolt: new Color(0.35, 1.0, 1.5),
@@ -75,6 +83,7 @@ const TINT = {
   wrong: new Color(2.4, 0.3, 0.16),
   rock: new Color(1.5, 1.05, 0.6),
   mouse: new Color(1.6, 0.6, 1.3),
+  dust: new Color(0.55, 0.75, 1.5),
 };
 /** Rocks of a new wave come one after another, in seconds. */
 const APART = 0.13;
@@ -83,9 +92,10 @@ const STEP = { slow: 0.85, quick: 0.42 };
 const SHAPES = 6;
 /** Asteroids far away, that the ship flies past. */
 const FAR_ROCKS = 90;
-const SHIP = 0.27;
 const MOUSE = 0.125;
 const BIG_MOUSE = 0.195;
+/** How long a touch is answered by the ship and by a mouse, in seconds. */
+const ANSWER = 0.75;
 
 const part = (p: number) => Math.min(Math.max(p, 0), 1);
 /** Come nearer to a goal by the same share in the same time, however long a frame is. */
@@ -146,6 +156,10 @@ export class Picture {
   private shake = 0;
   private recoil = 0;
   private lean = 0;
+  private poke: Poke | null = null;
+  /** When the ship was stroked, and which mouse was startled when. */
+  private stroked = -9;
+  private startled = { which: 0, at: -9 };
   private unit = 1;
   private size = '';
   private readonly sharpness = new Sharpness(window.devicePixelRatio);
@@ -236,12 +250,20 @@ export class Picture {
     this.backdrop.draw(this.gl, pixels, wide / this.unit, seen, 30, distance);
   }
 
+  /** One more picture was wanted after so many seconds. */
+  keepUp(seconds: number, { onSlow }: Scenery) {
+    this.sharpness.frame(seconds);
+    if (this.sharpness.hopeless) onSlow();
+  }
+
   draw(props: Scenery, now: number, passed: number) {
-    this.sharpness.frame(passed);
     this.fit(props.layout);
+    this.bloom.enabled = this.sharpness.glow;
+    this.far.visible = this.sharpness.far;
     const { game, calm } = props;
     const wave = game.stage === 'playing' ? game.puzzle : null;
     this.notice(wave, props, now);
+    this.answer(wave, props, now);
     this.march(wave, props, now);
     this.drift(calm ? 0 : now);
     this.asteroids(wave, props, now, passed);
@@ -288,6 +310,20 @@ export class Picture {
       const wait = fresh ? 0 : HIT - 0.25;
       this.bodies.set(rock.id, this.add(rock, wave.seed, now + wait + APART * coming++));
     }
+  }
+
+  /** A finger that came down beside the rocks is answered too. */
+  private answer(wave: Wave | null, props: Scenery, now: number) {
+    const { poke } = props;
+    if (!poke || poke === this.poke) return;
+    this.poke = poke;
+    const { spot, what } = poke;
+    if (what === 'ship') this.stroked = now;
+    else if (what === 'mice') {
+      const far = (i: number) => Math.abs(this.mouseSpot(props, i).x - spot.x);
+      const here = this.mice.map((_, i) => i).slice(wave?.done ?? 0);
+      this.startled = { which: here.sort((a, b) => far(a) - far(b))[0] ?? 0, at: now };
+    } else this.blasts.start({ ...spot, z: 0 }, 0.04, TINT.dust, now, 'dust');
   }
 
   private add(rock: Rock, seed: number, born: number): Body {
@@ -367,7 +403,7 @@ export class Picture {
     for (const [id, body] of this.bodies) {
       const { rock, path, mesh, material, reticle } = body;
       if (now >= body.dies) {
-        this.blasts.start(body.at, ROCK * 0.8, TINT.rock, now, true);
+        this.blasts.start(body.at, ROCK * 0.8, TINT.rock, now, 'rock');
         props.onBlast(0.4);
         this.shake = Math.max(this.shake, 0.55);
         this.remove(body);
@@ -414,12 +450,7 @@ export class Picture {
     const { layout, calm, game } = props;
     const joined = wave ? chained(wave) : [];
     const spots = joined.flatMap(({ id }) => this.bodies.get(id)?.at ?? []);
-    const { gun } = layout.blaster;
-    // Before a game it is large, and in the middle.
-    const upright = layout.height > layout.width;
-    const goal = wave
-      ? { ...gun, size: SHIP }
-      : { x: 0, y: upright ? -0.09 : -0.135, size: SHIP * (upright ? 1.45 : 1.3) };
+    const goal = shipSpot(layout, wave !== null);
     const ease = this.craft.userData.placed && !calm ? nearer(0.28, passed) : 1;
     this.craft.userData.placed = true;
     const { position, scale, rotation } = this.craft;
@@ -434,10 +465,11 @@ export class Picture {
     const last = spots.at(-1);
     this.lean += ((calm ? 0 : (last?.x ?? 0)) - this.lean) * nearer(0.18, passed);
     const slow = calm ? 0 : now;
+    const stroked = part(1 - (now - this.stroked) / ANSWER);
     rotation.set(
       -0.12 + 0.05 * Math.sin(slow * 0.9),
       this.lean * 0.6 + 0.05 * Math.sin(slow * 0.6),
-      -this.lean * 0.22,
+      -this.lean * 0.22 + (calm ? 0 : 0.045 * stroked * Math.sin(now * 40)),
     );
 
     const latest = this.events.at(-1);
@@ -462,7 +494,9 @@ export class Picture {
     set(this.ship.ring, 'uHot', hot);
     set(this.ship.flame, 'uTime', slow);
     set(this.ship.flame, 'uPower', 0.62 + 0.38 * part(this.share));
-    this.ship.trim.color.set(pilotLook[game.pilot ?? 'hayes'].color).multiplyScalar(2);
+    this.ship.trim.color
+      .set(pilotLook[game.pilot ?? 'hayes'].color)
+      .multiplyScalar(2 + 2 * stroked);
 
     const nose = { x: position.x, y: position.y + 0.5 * scale.x, z: 0 };
     // After a slip the lightning turns red and lets go.
@@ -495,11 +529,14 @@ export class Picture {
       const last = latest.nth === count - 1;
       const size = big ? (last ? 0.24 : 0.08) : 0.085;
       const at = { ...latest.target, z: big ? 0.05 : -0.05 };
-      this.blasts.start(at, size, TINT.mouse, now, false);
+      this.blasts.start(at, size, TINT.mouse, now, 'saucer');
       props.onBlast(big && last ? 1 : 0.65);
       this.shake = big && last ? 1 : 0.7;
     }
     const slow = calm ? 0 : now;
+    // Whoever is startled ducks behind the rim, and comes up again.
+    const ducked = Math.sin(Math.PI * part((now - this.startled.at) / ANSWER));
+    const headAt = (i: number) => HEAD - (big || i === this.startled.which ? 0.3 * ducked : 0);
     const glide = calm ? 1 : 0.12;
     for (const [i, { group, head, beam, cheese }] of this.mice.entries()) {
       group.visible = wave ? !big && i >= gone && i < count : i < 3;
@@ -540,6 +577,7 @@ export class Picture {
         0.12 * Math.sin(slow * 1.1 + i),
         0.09 * Math.sin(slow * 1.7 + i * 1.9),
       );
+      head.position.y = headAt(i);
       head.rotation.y = 0.55 * Math.sin(slow * 0.9 + i * 2.3);
       set(beam.material as ShaderMaterial, 'uTime', slow);
     }
@@ -563,6 +601,7 @@ export class Picture {
     group.scale.setScalar(BIG_MOUSE);
     const wobble = calm ? 0 : hurt * 0.22 * Math.sin(now * 34);
     group.rotation.set(0.24, 0.1 * Math.sin(slow * 0.8), 0.05 * Math.sin(slow * 1.2) + wobble);
+    head.position.y = headAt(0);
     head.rotation.y = 0.4 * Math.sin(slow * 0.7);
     for (const [i, light] of lights.entries()) {
       light.material.color.set('#ffcf3a').multiplyScalar(i >= gone ? 2.4 : 0.06);

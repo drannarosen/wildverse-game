@@ -2,6 +2,7 @@ import { type Forge, isCounting, isFull, MOST_LOADED, newForge, sum } from '../g
 import { allFused, brotherOf, type Mission, pilotSkill, pilots, toPin } from '../game/mission';
 import { everyBellLine } from './bellLines';
 import { everyBlasterLine } from './blasterLines';
+import { everyDeckLine } from './deckLines';
 import { type Level, levelsOf } from './forgeLevels';
 import { everyLapLine } from './lapLines';
 import { type Line, say } from './line';
@@ -12,13 +13,6 @@ import { everySignalLine } from './signalLines';
 import { everySunLine } from './sunLines';
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
-/** At Nova Station. Sun and Moon are where JPL has them: src/physics/realSky.ts. */
-export const stationLines = [
-  say('station-earth', 'This is Nova Station. That is our Earth, turning below us.'),
-  say('station-moon', 'And the Moon is lit just as the real one is today.', 'professor'),
-  say('station-choose', 'We drew these stars and worlds close by. Touch one, and we fly there.'),
-];
 
 /** They touched the Moon, and it changes its size. */
 export const moonLines = {
@@ -84,9 +78,11 @@ const ending = [
   say('touch-it', 'No, Darcy. Pilots, touch it. Gently.'),
 ];
 
+/** Of the egg, whenever it is touched. */
+export const eggLine = say('warm', 'It is warm. Something is moving in there!', 'professor');
 /** After a boy touches the egg. */
 const eggAnswers = [
-  say('warm', 'It is warm. Something is moving in there!', 'professor'),
+  eggLine,
   say('guard', 'I shall guard it myself. Another star needs us. Who flies next?'),
 ];
 
@@ -386,7 +382,7 @@ export const everyLine: Line[] = (() => {
   );
   const most = Math.max(...counts);
   const lines = [
-    ...stationLines,
+    ...everyDeckLine,
     ...Object.values(moonLines),
     earthLine,
     ...Object.values(petLines).flat(),

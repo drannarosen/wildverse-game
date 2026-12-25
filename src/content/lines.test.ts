@@ -22,6 +22,7 @@ import {
   linesForBlaster,
   startBlaster,
 } from './blasterLines';
+import { everyDeckLine } from './deckLines';
 import { levelsOf } from './forgeLevels';
 import { askAbout, everyLapLine, flyToWorlds, linesForWorlds } from './lapLines';
 import { crew, type Line, type Speaker } from './line';
@@ -43,7 +44,6 @@ import {
   pictureGone,
   pinnedOn,
   placeLines,
-  stationLines,
   togetherFact,
 } from './lines';
 import { askAboutClimb, everyMarsLine, flyToMars, linesForMars } from './marsLines';
@@ -227,7 +227,7 @@ test('whatever the boys do, the crew has a line for it', () => {
   expect([...wrong]).toEqual([]);
   // And hardly anything is recorded that is never heard. The app itself says these few.
   const byApp = [
-    ...stationLines,
+    ...everyDeckLine,
     ...Object.values(moonLines),
     earthLine,
     ...Object.values(petLines).flat(),

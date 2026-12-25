@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, Suspense, useRef, useState } from 'react';
-import type { Group } from 'three';
+import { type RefObject, Suspense, useEffect, useRef, useState } from 'react';
+import { type Group, Vector4 } from 'three';
+import type { Destination } from '../content/destinations';
 import { orion } from '../content/orion';
 import type { Word } from '../content/words';
 import type { Bells } from '../game/bells';
@@ -17,10 +18,10 @@ import { Earth } from './Earth';
 import { Egg } from './Egg';
 import { JupiterScene, type Rung } from './JupiterScene';
 import { aimed, layoutFor, type Spot, unitOf } from './layout';
+import { framed, leaving } from './leaving';
 import { MarsScene } from './MarsScene';
 import { SignalScene } from './SignalScene';
 import { Sky } from './Sky';
-import { SmallOrion } from './SmallOrion';
 import { Star } from './Star';
 import { type SandboxView, SunScene } from './SunScene';
 import { TrappistScene } from './TrappistScene';
@@ -31,11 +32,11 @@ export const FIELD_OF_VIEW = 40;
 const DIVE_SECONDS = 2.6;
 const ATLAS_SECONDS = 2.8;
 const TRIP_SECONDS = 3.4;
-/** How long each place at Nova Station swells to say "come here". */
-const CALL_SECONDS = 1.1;
-/** How large the star is drawn from Nova Station, beside its size once the ship is there. */
-const STAR_FAR = 0.26;
-/** From the ship to the places it can fly to. Nearer than any star of the sky. */
+/** How large the star is as the ship sets out for it, beside its size once the ship is there. */
+const STAR_FAR = 0.03;
+/** The same for every other place, beside what its distance does. */
+const PLACE_FAR = 0.1;
+/** From Nova Station to the places it can fly to. Nearer than any star of the sky. */
 const FAR = 20;
 /** The star's radius once it is in the atlas, in layout units. */
 const IN_ATLAS = 0.005;
@@ -44,15 +45,7 @@ const IN_ATLAS = 0.005;
 const BLUE_ABOVE = 10_000;
 
 const placeNames = ['jupiter', 'trappist', 'mars', 'signal', 'sun'] as const;
-export type PlaceName = (typeof placeNames)[number];
-/** How much smaller still each is drawn while far off, to fit the star's sky. */
-const FAR_SIZE: Record<PlaceName, number> = {
-  jupiter: 1,
-  trappist: 1,
-  mars: 0.6,
-  signal: 0.8,
-  sun: 0.42,
-};
+export type PlaceName = Exclude<Destination, 'star'>;
 
 /** Start and stop gently. */
 const eased = (p: number) => p * p * p * (p * (p * 6 - 15) + 10);
@@ -74,8 +67,6 @@ type Props = {
   calm: boolean;
   arrived: boolean;
   nudge: boolean;
-  /** Nobody has touched anything at Nova Station for a while, so the places call him one by one. */
-  inviting: boolean;
   jupiter: Place<Bells>;
   trappist: Place<Worlds>;
   mars: Place<Mars>;
@@ -91,16 +82,15 @@ type Props = {
   awardsOut: boolean;
   /** The ship has come to the star, and is still outside it. */
   atStar: boolean;
+  /** How far the ship has left the deck of Nova Station behind, from 0 to 1. */
+  onLeaving: (out: number) => void;
   onStarThere: (there: boolean) => void;
   /** Earth is on the screen for the first time. */
   onEarth: () => void;
   onThere: (place: PlaceName, there: boolean) => void;
   onArrive: (inside: boolean) => void;
   onStar: () => void;
-  /** `below` is a touch on Earth, if it is there. */
-  onEmpty: (below: boolean) => void;
-  /** When their stars were last counted at the station, by the same clock. */
-  counted: RefObject<number>;
+  onEmpty: () => void;
   /** The bell he touched last, and when, by the clock of `performance.now()`. */
   rung: RefObject<Rung>;
 };
@@ -111,7 +101,6 @@ export function World({
   calm,
   arrived,
   nudge,
-  inviting,
   jupiter,
   trappist,
   mars,
@@ -122,6 +111,7 @@ export function World({
   moonTrue,
   awardsOut,
   atStar,
+  onLeaving,
   onStarThere,
   onEarth,
   onThere,
@@ -129,7 +119,6 @@ export function World({
   onStar,
   onEmpty,
   rung,
-  counted,
 }: Props) {
   const aspect = useThree(({ size }) => size.width / size.height);
   const screenHeight = 2 * OUTSIDE * Math.tan((FIELD_OF_VIEW * Math.PI) / 360);
@@ -167,14 +156,10 @@ export function World({
   /** The invented stars around the sleeping star make way for the real ones, by this much. */
   const skyAway = useRef(1);
   const sky = useRef<Group>(null);
-  const calling = useRef(0);
-  /** How much larger this one is while it calls. Each has its turn: the star, then the others. */
-  const swell = (turn: number) => {
-    const since =
-      (calling.current - turn * CALL_SECONDS) % ((placeNames.length + 1) * CALL_SECONDS);
-    const part = since / CALL_SECONDS;
-    return part > 0 && part < 1 ? 1 + 0.22 * Math.sin(Math.PI * part) ** 2 : 1;
-  };
+  /** The picture of the sky: where its middle is on the screen and how large it is, in halves of it. */
+  const frame = useRef(new Vector4(0, 0, 1, 1));
+  const home = useRef(new Vector4(0, 0, 1, 1));
+  const out = useRef(-1);
   const places = {
     jupiter: useRef<Group>(null),
     trappist: useRef<Group>(null),
@@ -182,18 +167,18 @@ export function World({
     signal: useRef<Group>(null),
     sun: useRef<Group>(null),
   };
-  const smallOrion = useRef<Group>(null);
-  /** How much smaller each looks from the station than there, and the middle of what it draws. */
+  /** Every place comes into view in the middle of the station's window. */
+  const { window: glass } = layout.station;
+  const aim = (middle: Spot) => aimed(glass, middle, (PLACE_FAR * OUTSIDE) / FAR);
   const seen = {
-    jupiter: aimed(layout.jupiter, layout.orbit.middle, OUTSIDE / FAR),
-    trappist: aimed(layout.trappist, layout.system.middle, OUTSIDE / FAR),
-    mars: aimed(layout.mars, layout.globe, (FAR_SIZE.mars * OUTSIDE) / FAR),
-    signal: aimed(layout.signal, layout.pod, (FAR_SIZE.signal * OUTSIDE) / FAR),
-    sun: aimed(layout.sun, layout.space.middle, (FAR_SIZE.sun * OUTSIDE) / FAR),
+    jupiter: aim(layout.orbit.middle),
+    trappist: aim(layout.system.middle),
+    mars: aim(layout.globe),
+    signal: aim(layout.pod),
+    sun: aim(layout.space.middle),
   };
 
   useFrame((_, seconds) => {
-    calling.current = inviting ? calling.current + Math.min(seconds, 0.05) : 0;
     const goal = mission.atlasOpen ? 1 : 0;
     if (pull.current !== goal) {
       const step = calm ? 1 : Math.min(seconds, 0.05) / ATLAS_SECONDS;
@@ -217,17 +202,13 @@ export function World({
     const smaller = STAR_FAR ** far;
     const aside = ((1 - smaller) / (1 - STAR_FAR)) * unit;
     const size =
-      radius *
-      smaller *
-      ((IN_ATLAS * unit) / radius) ** away.current *
-      Math.max(1 - flown, 0.001) *
-      swell(0);
+      radius * smaller * ((IN_ATLAS * unit) / radius) ** away.current * Math.max(1 - flown, 0.001);
     star.current.scale.setScalar(size);
     // In its place, the atlas draws it like the other six.
-    star.current.visible = away.current < 1 && flown < 1;
+    star.current.visible = away.current < 1 && dock.current < 1;
     star.current.position.set(
-      spot.x * moved + layout.star.x * aside,
-      spot.y * moved + layout.star.y * aside,
+      spot.x * moved + glass.x * aside,
+      spot.y * moved + glass.y * aside,
       0,
     );
     gone.current = Math.min(1.5 * Math.max(1 - far, flown), 1);
@@ -266,22 +247,21 @@ export function World({
     camera.position.set(place[0] * flown, place[1] * flown, camera.position.z + place[2] * flown);
     // The stars are so far away that they come along.
     sky.current?.position.set(place[0] * flown, place[1] * flown, place[2] * flown);
-    for (const [i, name] of placeNames.entries()) {
+    for (const name of placeNames) {
       const group = places[name].current;
       if (!group) continue;
       group.position.set(...placeOf(seen[name]));
-      // They are seen from Nova Station, not from the star, and make way for each other.
-      const near = name === to.current ? flown : 0;
-      const fits = FAR_SIZE[name] + (1 - FAR_SIZE[name]) * near;
-      const size = fits * sailed(dock.current) * (name === to.current ? 1 : 1 - flown);
-      group.scale.setScalar(unit * Math.max(size, 0.001) * swell(i + 1));
-      group.visible = size > 0.01;
+      // Only the one they fly to is drawn. At the station it is a globe on the star table.
+      group.scale.setScalar(unit * (PLACE_FAR + (1 - PLACE_FAR) * flown));
+      group.visible = name === to.current && trip.current > 0;
     }
-    // Orion is only seen from the station, so he makes way for every trip.
-    const shown = sailed(dock.current) * (1 - flown);
-    smallOrion.current?.position.set(...placeOf(layout.orion));
-    smallOrion.current?.scale.setScalar(unit * (FAR / OUTSIDE) * Math.max(shown, 0.001));
-    if (smallOrion.current) smallOrion.current.visible = shown > 0.01;
+    // The deck is left behind through its window, and the sky in it comes to fill the screen.
+    const now = leaving(Math.max(trip.current, 1 - dock.current), calm);
+    const [across, up] = [aspect * (screenHeight / unit), screenHeight / unit];
+    framed(home.current, layout.station, 0, across, up);
+    framed(frame.current, layout.station, now, across, up);
+    if (now !== out.current) onLeaving(now);
+    out.current = now;
     if (flying && trip.current === goal) onThere(to.current, bound !== null);
   });
 
@@ -299,7 +279,7 @@ export function World({
       <color attach="background" args={['#04030a']} />
       {/* The rest does not wait for its maps. */}
       <Suspense fallback={null}>
-        <Earth gone={gone} moonTrue={moonTrue} onReady={onEarth} />
+        <Earth {...{ gone, frame, home, moonTrue }} onReady={onEarth} />
       </Suspense>
       <group ref={sky}>
         <Sky calm={calm} away={skyAway} onTap={onEmpty} />
@@ -317,6 +297,7 @@ export function World({
             rung={rung}
             distance={OUTSIDE / unit}
           />
+          <Prepared />
         </Suspense>
       </group>
       <group ref={places.trappist}>
@@ -341,6 +322,7 @@ export function World({
             nudge={mars.nudge}
             distance={OUTSIDE / unit}
           />
+          <Prepared />
         </Suspense>
       </group>
       <group ref={places.signal}>
@@ -353,16 +335,12 @@ export function World({
             there={signal.there}
             nudge={signal.nudge}
           />
+          <Prepared />
         </Suspense>
       </group>
       <group ref={places.sun}>
         <SunScene {...{ sandbox, layout, calm }} distance={OUTSIDE / unit} />
       </group>
-      {mission.woken > 0 && (
-        <group ref={smallOrion} visible={false}>
-          <SmallOrion {...{ counted, calm }} woken={mission.woken} />
-        </group>
-      )}
       <group ref={star} scale={radius}>
         <Star
           glow={glow}
@@ -377,7 +355,7 @@ export function World({
           nudge={nudge}
           glow={glow}
           calm={calm}
-          onTap={() => onEmpty(false)}
+          onTap={onEmpty}
         />
       </group>
       <group scale={unit}>
@@ -405,4 +383,17 @@ export function World({
       )}
     </>
   );
+}
+
+/**
+ * The places are not drawn until somebody flies there. Their programs are made ready beforehand, or the
+ * picture would stop just as the ship sets out.
+ */
+function Prepared() {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    // If the picture is lost meanwhile, there is nothing to prepare.
+    gl.compileAsync(scene, camera).catch(() => undefined);
+  }, [gl, scene, camera]);
+  return null;
 }

@@ -89,6 +89,46 @@ export function answerIn<R extends { n: number }>(
   return undefined;
 }
 
+/**
+ * The rock to touch next, whatever he holds already. If what he holds can still make the gold
+ * number, it is one that goes with it, on the shortest way. If not, it is one to let go.
+ */
+export function hintFor(wave: Wave): number | null {
+  if (wave.outcome === 'right') return null;
+  const { rocks, chain, problem } = wave;
+  const goal = goalOf(wave);
+  /** So many more of the free rocks, from this place in the list on, that bring it to the goal. */
+  const more = (free: Rock[], count: number, total: number, from = 0): Rock[] | undefined => {
+    if (count === 0) return total === goal ? [] : undefined;
+    for (let i = from; i <= free.length - count; i++) {
+      const rock = free[i] as Rock;
+      const rest = more(free, count - 1, totalOf(problem.op, [total, rock.n]), i + 1);
+      if (rest) return [rock, ...rest];
+    }
+    return undefined;
+  };
+  /** The fewest rocks that finish what these have begun. */
+  const finish = (held: Rock[]): Rock[] | undefined => {
+    const free = rocks.filter((rock) => !held.includes(rock));
+    const total = totalOf(
+      problem.op,
+      held.map(({ n }) => n),
+    );
+    const [least, most] = problem.slots ? [problem.slots, problem.slots] : [2, rocks.length];
+    for (let size = Math.max(least, held.length + 1); size <= most; size++) {
+      const found = more(free, size - held.length, total);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  const held = chained(wave);
+  const next = finish(held)?.[0];
+  if (next) return next.id;
+  // Letting go of one may be enough. If not, the last one goes, and then he sees again.
+  const wrong = chain.find((id) => finish(held.filter((rock) => rock.id !== id)));
+  return wrong ?? chain.at(-1) ?? null;
+}
+
 /** Rocks for the empty lanes, so that the gold number can always be made. */
 function refill(problem: WaveProblem, rocks: Rock[], goal: number, nextId: number, seed: number) {
   const random = seededRandom(seed);

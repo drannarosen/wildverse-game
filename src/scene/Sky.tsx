@@ -52,14 +52,11 @@ function makeStars() {
   return { position, tint, size, phase };
 }
 
-/** Everywhere lower than this on the screen, Earth is below the station. */
-const EARTH_BELOW = 0.72;
-
 type Props = {
   calm: boolean;
   /** Invented stars give way to the real ones as the atlas opens, from 0 to 1. */
   away: RefObject<number>;
-  onTap: (below: boolean) => void;
+  onTap: () => void;
 };
 
 export function Sky({ calm, away, onTap }: Props) {
@@ -82,7 +79,7 @@ export function Sky({ calm, away, onTap }: Props) {
 
   const tap = (event: ThreeEvent<PointerEvent>) => {
     show(event.point);
-    onTap(event.nativeEvent.clientY > EARTH_BELOW * window.innerHeight);
+    onTap();
   };
 
   return (

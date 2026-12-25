@@ -247,6 +247,289 @@ canvas {
   opacity: 0.55;
 }
 
+/* The deck of Nova Station. Its window is clear, and the 3D picture behind it shows the sky. */
+.deck {
+  position: fixed;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+.room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.room > img,
+.aura,
+.table {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--unit) * var(--room-wide));
+  height: calc(var(--unit) * var(--room-high));
+  max-width: none;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* More wall, for a window of an odd shape. */
+.room > img {
+  box-shadow: 0 0 0 100vmax #4b2f86;
+}
+
+/* The floor and the table are lit in the colour of the pilot. */
+.aura {
+  background: radial-gradient(ellipse 70% 72% at 50% 100%, var(--pilot) 30%, transparent);
+  mask-size: 100% 100%;
+  mix-blend-mode: overlay;
+  opacity: 0;
+}
+
+.aura[data-on="true"] {
+  opacity: 0.85;
+}
+
+.spark {
+  position: fixed;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 246 238 / 0.85),
+    rgb(255 220 150 / 0.4) 35%,
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+  animation: spark 0.6s ease-out;
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    scale: 0.3;
+  }
+}
+
+/* A world as a globe of light over the table, with its light below it. */
+.globe {
+  isolation: isolate;
+}
+
+.globe img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 calc(var(--unit) * 0.0018) rgb(150 210 255 / 0.75),
+    0 0 calc(var(--unit) * 0.018) rgb(90 170 255 / 0.5);
+  pointer-events: none;
+}
+
+.globe::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 62% -4% -22%;
+  background: radial-gradient(closest-side, rgb(130 205 255 / 0.55), transparent);
+  pointer-events: none;
+}
+
+.globe[data-pick="true"] {
+  z-index: 1;
+}
+
+.globe[data-pick="true"] img {
+  box-shadow:
+    0 0 0 calc(var(--unit) * 0.0035) #ffd77a,
+    0 0 calc(var(--unit) * 0.022) calc(var(--unit) * 0.005) rgb(255 200 100 / 0.95),
+    0 0 calc(var(--unit) * 0.07) calc(var(--unit) * 0.016) rgb(255 170 60 / 0.7);
+}
+
+.globe[data-pick="true"]::before {
+  background: radial-gradient(
+    closest-side,
+    rgb(255 215 130 / 0.95),
+    rgb(255 180 70 / 0.5) 55%,
+    transparent
+  );
+}
+
+.pilot {
+  color: var(--pilot);
+}
+
+.pilot .ring {
+  fill: rgb(24 12 60 / 0.92);
+  stroke: currentcolor;
+  stroke-width: 5;
+}
+
+.pilot .ship {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.pilot text {
+  fill: #fff;
+  stroke: none;
+  font:
+    800 20px ui-rounded,
+    "SF Pro Rounded",
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
+
+.pilot .star {
+  fill: #ffd24a;
+  stroke: #7a4600;
+  stroke-width: 1.2;
+}
+
+/* His badge is full of his colour while he flies. */
+.pilot[aria-pressed="true"] .ring {
+  fill: color-mix(in srgb, var(--pilot) 62%, #1a0d3f);
+  stroke: #fff;
+}
+
+.pilot[aria-pressed="true"] .ship {
+  fill: #fff;
+}
+
+.pilot[aria-pressed="true"] svg {
+  filter: drop-shadow(0 0 calc(var(--unit) * 0.018) var(--pilot));
+}
+
+.wall-orion rect {
+  fill: rgb(12 8 38 / 0.94);
+  stroke: #f0b85c;
+  stroke-width: 2.4;
+}
+
+.wall-orion svg line {
+  stroke: rgb(170 190 255 / 0.28);
+  stroke-width: 0.9;
+}
+
+.wall-orion svg line[data-lit="true"] {
+  stroke: rgb(200 215 255 / 0.85);
+}
+
+.wall-orion svg circle[data-lit="true"] {
+  transform-box: fill-box;
+  transform-origin: center;
+  filter: drop-shadow(0 0 2.5px rgb(210 225 255 / 0.95));
+}
+
+/* The egg sits in its nest, so the straw hides the bottom of it. */
+.touch.home-egg img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  clip-path: ellipse(60% 78% at 50% 5%);
+  pointer-events: none;
+}
+
+.home-cheese {
+  position: fixed;
+  translate: -50% -50%;
+  overflow: visible;
+  fill: rgb(20 10 50 / 0.55);
+  stroke: rgb(255 226 150 / 0.55);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.home-cheese path {
+  fill: #ffc93a;
+  stroke: #7a4600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aura {
+    transition: opacity 0.8s;
+  }
+
+  .globe img {
+    animation: float 4.6s ease-in-out infinite alternate;
+  }
+
+  .globe:nth-of-type(even) img {
+    animation-duration: 5.7s;
+  }
+
+  .globe[data-calling="true"] img {
+    animation: beckon 0.63s ease-in-out infinite alternate;
+  }
+
+  /* Until somebody says who he is, both badges glow and fade. */
+  .pilot[data-waiting="true"] .ring {
+    animation: waiting 1.4s ease-in-out infinite alternate;
+  }
+
+  .wall-orion svg circle[data-counted="true"] {
+    animation: counted 0.9s ease-out backwards;
+  }
+
+  .touch.home-egg img {
+    transform-origin: 50% 80%;
+    animation: stir 6s ease-in-out infinite;
+  }
+}
+
+@keyframes float {
+  from {
+    translate: 0 -1.6%;
+  }
+
+  to {
+    translate: 0 1.6%;
+  }
+}
+
+@keyframes beckon {
+  to {
+    scale: 1.12;
+  }
+}
+
+@keyframes waiting {
+  to {
+    stroke: #fff;
+  }
+}
+
+@keyframes counted {
+  50% {
+    scale: 2.2;
+  }
+}
+
+/* The baby moves now and then. */
+@keyframes stir {
+  0%,
+  78%,
+  100% {
+    rotate: 0deg;
+  }
+
+  82%,
+  90% {
+    rotate: 5deg;
+  }
+
+  86%,
+  94% {
+    rotate: -5deg;
+  }
+}
+
 /* The pets, drawn by petArt.ts. Its sheet is 800 by 900, and so are the numbers here. */
 .touch svg.pet {
   position: absolute;
@@ -334,9 +617,10 @@ canvas {
     animation: push 0.5s ease-in-out infinite alternate;
   }
 
-  /* Weightless, each in its own time. */
+  /* They breathe, each in its own time. */
   .crew .pet {
-    animation: drift 3.1s ease-in-out infinite alternate;
+    transform-origin: 50% 96%;
+    animation: breathe 3.1s ease-in-out infinite alternate;
   }
 
   .crew .pet[data-pet="nova"] {
@@ -345,10 +629,6 @@ canvas {
 
   .crew .pet[data-pet="darcy"] {
     animation-duration: 2.6s;
-  }
-
-  .crew {
-    animation: arrive 0.6s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
   }
 
   .radio .pet {
@@ -404,13 +684,9 @@ canvas {
   }
 }
 
-@keyframes drift {
-  from {
-    translate: 0 -2.5%;
-  }
-
+@keyframes breathe {
   to {
-    translate: 0 2.5%;
+    transform: scaleY(1.018);
   }
 }
 
@@ -476,12 +752,44 @@ canvas {
 
 .no-picture {
   position: fixed;
+  z-index: 1;
   inset: 40% 0 auto;
   width: calc(var(--unit) * 0.8);
   margin: 0 auto;
   text-align: center;
   text-wrap: balance;
   font-size: clamp(20px, calc(var(--unit) * 0.04), 36px);
+}
+
+/* Only its button answers, so that it is in nobody's way. */
+.slow-note {
+  position: fixed;
+  z-index: 2;
+  inset: max(12px, env(safe-area-inset-top)) 0 auto;
+  width: min(34rem, 86vw);
+  margin: 0 auto;
+  padding: 0.9em 1.2em;
+  box-sizing: border-box;
+  border-radius: 1em;
+  background: #fff6e4;
+  color: #2b1d3d;
+  font-size: 16px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.slow-note p {
+  margin: 0 0 0.6em;
+}
+
+.slow-note button {
+  padding: 0.5em 1.4em;
+  border: 0;
+  border-radius: 0.7em;
+  background: #4a2f9c;
+  color: #fff;
+  font: inherit;
+  pointer-events: auto;
 }
 
 .caption {
@@ -501,6 +809,18 @@ canvas {
 /* Between the pilots' badges. */
 main:has(.badge) .caption {
   max-width: calc(var(--unit) * var(--caption-badges));
+}
+
+/* On the deck, between the badges on both sides of the table. */
+main[data-at="station"] .caption {
+  max-width: calc(var(--unit) * var(--caption-station));
+}
+
+/* Beside the ship of Nova Blaster, where there is no room below it. */
+main[data-blaster="playing"][data-beside="true"] .caption {
+  right: auto;
+  left: calc(50% + var(--unit) * var(--beside));
+  max-width: calc(var(--unit) * var(--beside-width));
 }
 
 /* Dark enough behind the words to read them over sunlit clouds. */
@@ -769,24 +1089,29 @@ main:has(.badge) .caption {
 
 .gold-number {
   color: var(--gold);
-  font-size: calc(var(--unit) * 0.098);
+  font-size: calc(var(--unit) * var(--ship) * 0.37);
   letter-spacing: -0.03em;
   text-shadow: 0 0 calc(var(--unit) * 0.03) rgb(255 170 40 / 0.75);
 }
 
 .gold-number[data-long="true"] {
-  font-size: calc(var(--unit) * 0.082);
+  font-size: calc(var(--unit) * var(--ship) * 0.31);
 }
 
 /* The sum, as glass plates that fill up. All its lengths go with its letters. */
 .sum {
   gap: 0.2em;
   color: #dcd8f5;
-  font-size: calc(var(--unit) * 0.05);
+  font-size: calc(var(--unit) * var(--plate) / 1.45);
+  white-space: nowrap;
 }
 
 .sum[data-many="true"] {
-  font-size: calc(var(--unit) * 0.041);
+  font-size: calc(var(--unit) * var(--plate) / 1.45 * 0.85);
+}
+
+.sum .gold {
+  color: var(--gold);
 }
 
 .sum .plate {
@@ -804,7 +1129,9 @@ main:has(.badge) .caption {
 
 .sum .plate[data-empty="true"] {
   border-style: dashed;
-  background: rgb(20 16 48 / 0.3);
+  border-width: calc(var(--unit) * 0.0036);
+  border-color: rgb(214 208 255 / 0.85);
+  background: rgb(20 16 48 / 0.6);
 }
 
 .sum .plate[data-minus="true"] {
@@ -886,33 +1213,6 @@ main:has(.badge) .caption {
     sans-serif;
 }
 
-/* Its drawing stands out over the round part that answers. */
-.cabinet {
-  position: absolute;
-  inset: -12%;
-  width: 124%;
-  height: 124%;
-  stroke-width: 11;
-}
-
-.cabinet text {
-  fill: #2c1a66;
-  text-anchor: middle;
-  font:
-    800 34px ui-rounded,
-    system-ui,
-    sans-serif;
-}
-
-.cabinet .small {
-  fill: #fff;
-  font-size: 28px;
-}
-
-.cabinet .lines {
-  stroke-width: 6;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .arcade {
     animation: open 0.5s ease-out;
@@ -934,14 +1234,6 @@ main:has(.badge) .caption {
   .cheese[data-have="true"] {
     animation: keep 0.4s cubic-bezier(0.2, 1.8, 0.4, 1) var(--home) backwards;
   }
-
-  .cabinet {
-    animation: drift 3.7s ease-in-out infinite alternate;
-  }
-
-  .cabinet .lines {
-    animation: talk 1.6s ease-in-out infinite alternate;
-  }
 }
 
 @keyframes open {
@@ -955,4 +1247,17 @@ main:has(.badge) .caption {
     transform: scale(0.3);
     opacity: 0;
   }
+}
+
+/* It goes once the arcade game has opened over it. */
+.deck[data-covered="true"] {
+  visibility: hidden;
+  transition: visibility 0s 0.6s;
+}
+
+/* On the way out through the window, nothing answers and nobody moves. */
+.deck[data-home="false"],
+.deck[data-home="false"] * {
+  pointer-events: none;
+  animation-play-state: paused;
 }

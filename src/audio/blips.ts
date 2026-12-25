@@ -103,6 +103,29 @@ export function overheated(): void {
   }
 }
 
+/** A mouse is startled. */
+export function squeak(): void {
+  for (const at of [0, 0.11]) {
+    blip({ shape: 'sine', from: 1500, to: 2500, seconds: 0.08, volume: 0.09, at });
+  }
+}
+
+/** The ship is a cat, and somebody has stroked it. */
+export function purr(): void {
+  for (let i = 0; i < 14; i++) {
+    const volume = 0.13 * Math.sin((Math.PI * (i + 1)) / 15);
+    blip({ shape: 'sawtooth', from: 120, to: 78, seconds: 0.04, volume, at: i * 0.05 });
+  }
+}
+
+/** Stardust, where nothing was. */
+export function twinkle(): void {
+  for (const [i, step] of [7, 9].entries()) {
+    const pitch = 4 * LOW * 2 ** ((SCALE[step] ?? 0) / 12);
+    blip({ shape: 'sine', from: pitch, seconds: 0.12, volume: 0.045, at: i * 0.06 });
+  }
+}
+
 /** The march of the mice: four low notes, over and over. */
 const MARCH = [98, 87.3, 77.8, 73.4];
 export const march = (step: number, volume: number) =>

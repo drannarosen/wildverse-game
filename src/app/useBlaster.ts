@@ -1,5 +1,15 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { boom, charge, jingle, march, overheated, zap } from '../audio/blips';
+import {
+  boom,
+  charge,
+  jingle,
+  march,
+  overheated,
+  purr,
+  squeak,
+  twinkle,
+  zap,
+} from '../audio/blips';
 import { chime } from '../audio/chime';
 import { speak, speakNext, whenQuiet } from '../audio/voice';
 import {
@@ -13,22 +23,25 @@ import {
 import type { Line } from '../content/line';
 import { harder, offer } from '../content/lines';
 import {
-  answerIn,
   type BlasterEvent,
   blasterProgressFrom,
   blasterStep,
   blasterTryAt,
   chained,
   goalOf,
+  hintFor,
   pointsFor,
   shareOf,
   totalOf,
   type Wave,
 } from '../game/blaster';
+import type { PilotId } from '../game/mission';
 import type { MusicChoice } from '../game/music';
 import { newVisit } from '../game/visit';
 import type { Attempt } from '../learning/attempt';
 import { stamp } from '../save/attempts';
+import type { Poke } from '../scene/blaster/picture';
+import type { Touched } from '../scene/drift';
 
 /** The last mouse goes, and the cheese comes home, before the next wave. In milliseconds. */
 const SHOW_WAVE = 2400;
@@ -38,6 +51,8 @@ const NUDGE_AFTER = 8000;
 const AFTER_JINGLE = 0.6;
 /** He is told about his first slip at a gold number, and then about every third. */
 const TOLD_EVERY = 3;
+/** What answers a touch beside the rocks. */
+const ANSWERS: Record<Touched, () => void> = { ship: purr, mice: squeak, sky: twinkle };
 /** How loud the mice march. */
 const MARCH: Record<MusicChoice, number> = { full: 1, soft: 0.35, off: 0 };
 
@@ -61,6 +76,7 @@ export function useBlaster(
 ) {
   const [game, dispatch] = useReducer(blasterStep, undefined, () => newVisit(Date.now()));
   const [points, setPoints] = useState(0);
+  const [poke, setPoke] = useState<Poke | null>(null);
   /** Quiet spells since he last touched a rock. The first brings words, and the next a rock. */
   const [quiet, setQuiet] = useState(0);
   const clock = useRef({ since: 0, hinted: false });
@@ -118,13 +134,8 @@ export function useBlaster(
     return () => clearTimeout(timer);
   }, [game, saying, quiet]);
 
-  /** After a second quiet spell, a rock that will do: one that goes with those he has. */
-  const hint = (() => {
-    if (quiet < 2 || !puzzle || cleared) return null;
-    const { rocks, chain, problem } = puzzle;
-    const answer = answerIn(rocks, problem, goalOf(puzzle));
-    return answer?.find(({ id }) => !chain.includes(id))?.id ?? null;
-  })();
+  /** After a second quiet spell, the rock to touch next: one to join, or one to let go. */
+  const hint = quiet < 2 || !puzzle ? null : hintFor(puzzle);
 
   /** Every touch is answered at once, here, because browsers only allow sound from a touch. */
   const send = (event: BlasterEvent) => {
@@ -177,9 +188,26 @@ export function useBlaster(
     dispatch(event);
   };
 
+  /** Begin with a pilot who has already said who he is, so nobody has to ask. */
+  const board = (pilot: PilotId) => {
+    const waiting = blasterStep(game, { type: 'visit' });
+    jingle();
+    setPoints(0);
+    told.current = { level: 0 };
+    // The last line asks who will play.
+    speak([...linesForBlaster(waiting).slice(0, -1), startBlaster[pilot]], AFTER_JINGLE);
+    dispatch({ type: 'visit' });
+    dispatch({ type: 'choose', pilot });
+  };
+
   const loud = MARCH[music] * (saying ? 0.3 : 1);
   return {
-    ...{ game, open, points, hint, send },
+    ...{ game, open, points, hint, poke, send, board },
+    /** He touched something that is no rock and no button. It answers, and nothing else happens. */
+    touchBeside: (one: Poke) => {
+      ANSWERS[one.what]();
+      setPoke(one);
+    },
     lines: linesForBlaster(game),
     resume: (saved: Attempt[]) => dispatch({ type: 'resume', ...blasterProgressFrom(saved) }),
     repeat: () => speak(linesForBlaster(game)),

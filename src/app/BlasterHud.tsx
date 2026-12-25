@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { chained, goalOf, type Wave } from '../game/blaster';
 import { HIT, HOME, SUM } from '../scene/blaster/times';
-import type { Layout, Spot } from '../scene/layout';
+import { type Layout, PLATE, type Spot } from '../scene/layout';
 
 const at = ({ x, y }: Spot): CSSProperties => ({
   left: `calc(50% + var(--unit) * ${x})`,
@@ -25,7 +25,7 @@ function useRunning(points: number): number {
 }
 
 /** What he has joined so far, or the last sum for a while, with its result. */
-function Sum({ wave, spot }: { wave: Wave; spot: Spot }) {
+function Sum({ wave, spot, gold }: { wave: Wave; spot: Spot; gold: number | undefined }) {
   const { problem, last, outcome } = wave;
   const joined = chained(wave);
   /** The last sum has been shown for long enough. */
@@ -58,14 +58,16 @@ function Sum({ wave, spot }: { wave: Wave; spot: Spot }) {
           </span>
         </span>
       ))}
-      {done && <span>= {`${done.total}`.replace('-', '−')}</span>}
+      <span className={done ? undefined : 'gold'}>
+        = {`${done ? done.total : gold}`.replace('-', '−')}
+      </span>
     </div>
   );
 }
 
 /** The numbers around the ship: the gold one on its screen, the sum, the points and the cheese. */
 export function BlasterHud({ wave, layout, points }: Props) {
-  const { gun, sum, points: score } = layout.blaster;
+  const { gun, ship, sum, points: score } = layout.blaster;
   const goal = goalOf(wave);
   const shown = useRunning(points);
   const first = useRef(wave.problem);
@@ -83,13 +85,17 @@ export function BlasterHud({ wave, layout, points }: Props) {
   const gold = wave.outcome === 'right' ? wave.last?.goal : seen;
   const count = wave.problem.goals.length;
   return (
-    <div aria-hidden="true" style={{ '--home': `${HOME}s` } as CSSProperties}>
-      <div className="hud gold-number" style={at(gun)} data-long={`${gold}`.length > 1}>
+    <div aria-hidden="true" style={{ '--home': `${HOME}s`, '--plate': PLATE } as CSSProperties}>
+      <div
+        className="hud gold-number"
+        style={{ ...at(gun), '--ship': ship } as CSSProperties}
+        data-long={`${gold}`.length > 1}
+      >
         <b key={`${wave.done} ${gold}`} data-next={wave.done > 0}>
           {gold}
         </b>
       </div>
-      <Sum wave={wave} spot={sum} />
+      <Sum wave={wave} spot={sum} gold={gold} />
       <div className="hud points" style={at(score)}>
         <span>{shown}</span>
         <span className="kept">

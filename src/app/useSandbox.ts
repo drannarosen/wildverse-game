@@ -195,7 +195,8 @@ export function useSandbox({ space }: Layout, saying: Line | null, calm: boolean
     now.current = after;
     if (after.bodies.length !== before.length) setBodies(after.bodies);
     if (!there) return;
-    if (events.length > 0) tell(events);
+    // Whoever has left hears no more of it.
+    if (events.length > 0 && open) tell(events);
     const { current: explain } = toExplain;
     if (explain) explain.wait -= seconds;
     if (explain && explain.wait < 0 && !nowSaying()) {
@@ -416,6 +417,8 @@ export function useSandbox({ space }: Layout, saying: Line | null, calm: boolean
     hand,
     holding,
     thrown,
+    /** How many throws they have seen to their end, on any day. */
+    seen,
     touch,
     tick,
     lines,

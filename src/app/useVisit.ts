@@ -213,6 +213,16 @@ export function useVisit<S extends { outcome: string }, E extends { type: string
     dispatch(sent);
   };
 
+  /** Set out with a pilot who has already said who he is, so nobody has to ask. */
+  const board = (pilot: PilotId) => {
+    const waiting = game.step(visit, { type: 'visit' });
+    chime(5);
+    // The last line asks who will fly.
+    speak([...game.lines(waiting).slice(0, -1), game.flyTo[pilot]], AFTER_BELLS);
+    dispatch({ type: 'visit' });
+    dispatch({ type: 'choose', pilot });
+  };
+
   // The last puzzle is solved, and the professor has something to tell.
   // biome-ignore lint/correctness/useExhaustiveDependencies: said once, when it begins.
   useEffect(() => {
@@ -226,6 +236,7 @@ export function useVisit<S extends { outcome: string }, E extends { type: string
     there,
     setThere,
     send,
+    board,
     lines: game.lines(visit),
     resume: (progress: VisitProgress) => dispatch({ type: 'resume', ...progress }),
     /** The radio: hear what to do once more. */

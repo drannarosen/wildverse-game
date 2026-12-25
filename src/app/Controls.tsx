@@ -50,7 +50,7 @@ type TouchProps = Omit<ComponentProps<'button'>, 'onPointerDown' | 'onClick' | '
 export function Touch({ spot, size, label, onPress, className, style, ...rest }: TouchProps) {
   const pressed = useRef(false);
   const press = ({ currentTarget }: { currentTarget: HTMLButtonElement }) => {
-    currentTarget.querySelector('svg')?.animate(PRESSED, QUICK);
+    currentTarget.querySelector('svg, img')?.animate(PRESSED, QUICK);
     currentTarget.animate(LIT, { ...QUICK, pseudoElement: '::after' });
     onPress();
   };

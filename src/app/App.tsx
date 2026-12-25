@@ -2,6 +2,7 @@ import {
   type CSSProperties,
   useCallback,
   useEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -11,10 +12,13 @@ import { chime, fanfare, notYet } from '../audio/chime';
 import { chooseMusic, hearLayers, loadMusic } from '../audio/music';
 import { loadLines, nowSaying, speak, speakNext, watchVoice } from '../audio/voice';
 import { bellKind } from '../content/bells';
+import { aboard, linesForDeck, pickLine } from '../content/deckLines';
+import type { Destination } from '../content/destinations';
 import type { Line } from '../content/line';
 import {
   countOf,
   earthLine,
+  eggLine,
   factFor,
   flyIn,
   harder,
@@ -26,7 +30,6 @@ import {
   offer,
   pinnedOn,
   placeLines,
-  stationLines,
   togetherFact,
 } from '../content/lines';
 import { orion } from '../content/orion';
@@ -41,10 +44,12 @@ import {
   missionStep,
   newMission,
   type PilotId,
+  pilots,
   ROUNDS,
   toPin,
 } from '../game/mission';
 import { layersAway, layersOf } from '../game/music';
+import { cheeseOf, lastTries, nextFlight } from '../game/nextFlight';
 import { attemptAt, progressFrom } from '../game/progress';
 import { soundProgressFrom } from '../game/sounds';
 import type { Attempt } from '../learning/attempt';
@@ -52,28 +57,29 @@ import { pictureIsUp } from '../save/ahead';
 import { keepSave, loadAttempts, saveAttempt, stamp } from '../save/attempts';
 import { loadMusicChoice, saveMusicChoice } from '../save/settings';
 import type { Rung } from '../scene/JupiterScene';
-import { FAR_ORION, FAR_PLACE, FAR_STAR, layoutFor, MOON } from '../scene/layout';
-import { COUNT_SECONDS } from '../scene/SmallOrion';
+import { layoutFor } from '../scene/layout';
+import { roomAt } from '../scene/leaving';
 import { FIELD_OF_VIEW, OUTSIDE, World } from '../scene/World';
 import { AtlasButton } from './AtlasButton';
 import { BellControls } from './BellControls';
 import { BlasterControls } from './BlasterControls';
 import { ClimbControls } from './ClimbControls';
-import { Back, Controls, Touch } from './Controls';
-import { Crew } from './Crew';
-import { GrownUps, GrownUpsButton } from './GrownUps';
+import { Back, Controls } from './Controls';
+import { GrownUps } from './GrownUps';
 import { bellGame, heightGame, lapGame, soundGame } from './games';
 import { LapControls } from './LapControls';
-import { Machine } from './Machine';
 import { MusicSwitch } from './MusicSwitch';
 import { Picture } from './Picture';
 import { cast, Radio } from './Radio';
 import { SignalControls } from './SignalControls';
+import { SlowNote } from './SlowNote';
+import { Station } from './Station';
 import { SunControls } from './SunControls';
 import { useBlaster } from './useBlaster';
 import { useSandbox } from './useSandbox';
 import { useVisit } from './useVisit';
 import { VisitControls } from './VisitControls';
+import { COUNT_SECONDS } from './WallOrion';
 
 /** Turning an iPad on its side changes the layout. */
 const watchShape = (listener: () => void) => {
@@ -120,6 +126,14 @@ export function App() {
   const [moonTrue, setMoonTrue] = useState(false);
   /** A grown-up is reading, and the crew keeps quiet. */
   const [forGrownUps, setForGrownUps] = useState(false);
+  const [slow, setSlow] = useState(false);
+  /** Who said on the deck that he is flying. The games then begin with him. */
+  const [pilot, setPilot] = useState<PilotId | null>(null);
+  /** He goes straight into the star once the ship is there. */
+  const [boarding, setBoarding] = useState<PilotId | null>(null);
+  /** Every try so far, which is all that the station remembers. */
+  const [tries, setTries] = useState<Attempt[]>([]);
+  const deck = useRef<HTMLDivElement>(null);
   /** The ship has come to the star. */
   const [starThere, setStarThere] = useState(false);
   /** Their badges have come, and wait to be pinned on. */
@@ -132,12 +146,16 @@ export function App() {
   const fused = allFused(mission);
   const together = mission.stage === 'together';
   const saying = useSyncExternalStore(watchVoice, nowSaying);
-  const jupiter = useVisit(bellGame, saying, keep);
-  const trappist = useVisit(lapGame, saying, keep);
-  const mars = useVisit(heightGame, saying, keep);
-  const signal = useVisit(soundGame, saying, keep);
+  const remember = (attempt: Attempt) => {
+    keep(attempt);
+    setTries((before) => [...before, attempt]);
+  };
+  const jupiter = useVisit(bellGame, saying, remember);
+  const trappist = useVisit(lapGame, saying, remember);
+  const mars = useVisit(heightGame, saying, remember);
+  const signal = useVisit(soundGame, saying, remember);
   const sandbox = useSandbox(layout, saying, calm);
-  const blaster = useBlaster(saying, keep, music);
+  const blaster = useBlaster(saying, remember, music);
   const visits = { jupiter, trappist, mars, signal };
   const place = Object.values(visits).find(({ visit }) => visit.stage !== 'away');
   const elsewhere = place !== undefined || sandbox.open || blaster.open;
@@ -157,21 +175,31 @@ export function App() {
     !sandbox.there &&
     Object.values(visits).every(({ there }) => !there);
   const home = atStar && starThere;
+  const { flown } = mission;
+  const last = useMemo(() => lastTries(tries), [tries]);
+  /** Where Nova says to fly next, for this pilot, or while nobody has said who he is. */
+  const pickFor = (one: PilotId | null) =>
+    nextFlight({ last, flown, pilot: one, sunSeen: sandbox.seen > 0 });
+  const pick = pickFor(pilot);
+  const cheese = useMemo(() => cheeseOf(tries), [tries]);
+  const half = flown.length > 0;
+  const deckLines = linesForDeck(pick, half, pilot);
   const lines = sandbox.open
     ? sandbox.lines
     : blaster.open
       ? blaster.lines
-      : (place?.lines ?? (docked ? stationLines : linesFor(mission)));
+      : (place?.lines ?? (docked ? deckLines : linesFor(mission)));
   /** The ship is at the star and nobody is in it. */
-  const outside = home && !arrived && (mission.stage === 'sky' || mission.stage === 'awake');
+  const outside =
+    home && !boarding && !arrived && (mission.stage === 'sky' || mission.stage === 'awake');
   // With the sound off, the last line stands: it says what to do.
   // Not while the bells are ringing, because that would tell how it is going to end.
   const shown = saying ?? (place?.flight ? undefined : lines.at(-1));
   const factsHeard = useRef(new Set<string>());
   const tellingFact = useRef(false);
   const called = useRef(false);
-  /** When their stars were last counted at the station, and how many stars it knew of. */
-  const counted = useRef(Number.NEGATIVE_INFINITY);
+  /** How often their stars were counted at the station, and how many stars it knew of. */
+  const [counted, setCounted] = useState(0);
   const remembered = useRef(0);
   /** The bell he touched last, only to hear it. */
   const rung = useRef<Rung>({ place: -1, at: 0 });
@@ -194,6 +222,8 @@ export function App() {
     loadAttempts()
       .then((saved) => {
         if (saved.length === 0) return;
+        // The save may load late, after a first try.
+        setTries((since) => [...saved, ...since]);
         const progress = progressFrom(saved);
         remembered.current = progress.woken;
         dispatch({ type: 'resume', ...progress });
@@ -284,7 +314,7 @@ export function App() {
     const attempt = attemptAt(mission, pilot, { ...stamp(), hinted, ms: Math.round(now - since) });
     if (!attempt) return;
     clock.current[pilot] = now;
-    keep(attempt);
+    remember(attempt);
   };
 
   /** Every touch is answered at once, here, because browsers only allow sound from a touch. */
@@ -351,13 +381,13 @@ export function App() {
 
   const toStation = () => {
     // With a new star aboard the station speaks first, once they are there.
-    if (mission.woken === remembered.current) speak(stationLines.slice(-1), AFTER_BELLS);
+    if (mission.woken === remembered.current) speak(deckLines.slice(-1), AFTER_BELLS);
   };
 
   /** A bell and a flare for each star they have woken, and then Nova says how many. */
   const countStars = (after: Line[] = []) => {
     const stars = Math.min(mission.woken, orion.length);
-    counted.current = performance.now();
+    setCounted((n) => n + 1);
     for (let i = 0; i < stars; i++) chime(i, 0.18, i * COUNT_SECONDS);
     speak([countOf(mission.woken), ...after], stars * COUNT_SECONDS + 0.2);
   };
@@ -365,8 +395,42 @@ export function App() {
   const homeAgain = () => {
     if (mission.woken === remembered.current) return;
     remembered.current = mission.woken;
-    countStars(stationLines.slice(-1));
+    countStars(deckLines.slice(-1));
   };
+
+  /** Off to a place on the star table. If a pilot is aboard, he need not say again who he is. */
+  const fly = (to: Destination) => {
+    called.current = true;
+    if (to === 'sun') return sandbox.visit();
+    if (to !== 'star') {
+      if (pilot) visits[to].board(pilot);
+      else visits[to].send({ type: 'visit' });
+      return;
+    }
+    chime(5);
+    setDocked(false);
+    // If he has done his half, the star waits for his brother.
+    const goes =
+      pilot &&
+      mission.stage === 'sky' &&
+      (!flown.includes(pilot) || flown.length === pilots.length);
+    const words = linesFor(mission);
+    // The last line asks who will fly.
+    speak(goes ? [...words.slice(0, -1), ...flyIn[pilot]] : words, AFTER_BELLS);
+    setBoarding(goes ? pilot : null);
+  };
+
+  // Whoever plays somewhere is still the pilot when he comes home.
+  const flying = blaster.game.pilot ?? place?.visit.pilot ?? mission.pilot;
+  useEffect(() => {
+    if (flying) setPilot(flying);
+  }, [flying]);
+
+  useEffect(() => {
+    if (!boarding || !home) return;
+    dispatch({ type: 'choose', pilot: boarding });
+    setBoarding(null);
+  }, [boarding, home]);
 
   /** The first touch of the sky brings Nova's call, since no sound is allowed before it. */
   const callOnce = () => {
@@ -383,6 +447,8 @@ export function App() {
   return (
     <main
       data-stage={mission.stage}
+      data-saying={saying?.id ?? ''}
+      data-pilot={pilot ?? ''}
       data-at={atStation ? 'station' : home ? 'star' : 'elsewhere'}
       data-round={(blaster.open ? blaster.game : place?.visit)?.round ?? mission.round}
       data-jupiter={jupiter.visit.stage}
@@ -391,6 +457,7 @@ export function App() {
       data-signal={signal.visit.stage}
       data-sun={sandbox.open ? 'open' : 'away'}
       data-blaster={blaster.game.stage}
+      data-beside={layout.caption.arcade !== undefined}
       data-thrown={sandbox.thrown}
       data-changed={sandbox.changed.map(({ name, times }) => `${name} ${times}`).join(', ')}
       style={
@@ -398,6 +465,9 @@ export function App() {
           '--unit': `min(100vh / ${layout.height}, 100vw / ${layout.width})`,
           '--caption': layout.caption.alone,
           '--caption-badges': layout.caption.badges,
+          '--caption-station': layout.station.caption,
+          '--beside': layout.caption.arcade?.left,
+          '--beside-width': layout.caption.arcade?.width,
         } as CSSProperties
       }
     >
@@ -413,6 +483,7 @@ export function App() {
           sandbox.setThere(false);
         }}
         onRefused={(line) => speakNext([line])}
+        onSlow={() => setSlow(true)}
       >
         <World
           mission={mission}
@@ -420,7 +491,6 @@ export function App() {
           calm={calm}
           arrived={arrived}
           nudge={nudge}
-          inviting={nudge && atStation}
           jupiter={jupiter}
           trappist={trappist}
           mars={mars}
@@ -430,7 +500,18 @@ export function App() {
           docked={docked}
           moonTrue={moonTrue}
           awardsOut={awardsOut}
-          atStar={home}
+          atStar={home && !boarding}
+          onLeaving={(out) => {
+            if (!deck.current) return;
+            const { x, y, scale, opacity } = roomAt(layout.station, out);
+            const { style } = deck.current;
+            style.transform =
+              out === 0
+                ? ''
+                : `translate(calc(var(--unit) * ${x}), calc(var(--unit) * ${-y})) scale(${scale})`;
+            style.opacity = String(opacity);
+            style.visibility = opacity === 0 ? 'hidden' : '';
+          }}
           onStarThere={(there) => {
             setStarThere(there);
             if (!there) homeAgain();
@@ -444,10 +525,8 @@ export function App() {
             callOnce();
           }}
           rung={rung}
-          counted={counted}
-          onEmpty={(below) => {
+          onEmpty={() => {
             chime(7, 0.07);
-            if (atStation && below && called.current) speak([earthLine], AFTER_BELLS);
             callOnce();
             // An impatient touch moves on from a finished nucleus, but never skips the shared one.
             if (atStar && fused && !together) dispatch({ type: 'next' });
@@ -466,104 +545,57 @@ export function App() {
           }}
         />
       )}
-      {atStation && (
-        <>
-          {mission.woken > 0 && (
-            <Touch
-              spot={layout.orion}
-              size={FAR_ORION}
-              label="Count your stars"
-              onPress={() => {
-                called.current = true;
-                countStars();
-              }}
-            />
-          )}
-          <Touch
-            spot={layout.moon}
-            size={MOON}
-            label={moonTrue ? 'Make the Moon large' : 'See the real size of the Moon'}
-            onPress={() => {
-              called.current = true;
-              chime(moonTrue ? 3 : 6);
-              setMoonTrue(!moonTrue);
-              speak([moonTrue ? moonLines.wide : moonLines.true], AFTER_BELLS);
-            }}
-          />
-          <Touch
-            spot={layout.star}
-            size={FAR_STAR}
-            label="Fly to the star"
-            onPress={() => {
-              called.current = true;
-              chime(5);
-              setDocked(false);
-              speak(linesFor(mission), AFTER_BELLS);
-            }}
-          />
-          <Touch
-            spot={layout.jupiter}
-            size={FAR_PLACE}
-            label="Fly to Jupiter"
-            onPress={() => {
-              called.current = true;
-              jupiter.send({ type: 'visit' });
-            }}
-          />
-          <Touch
-            spot={layout.trappist}
-            size={FAR_PLACE}
-            label="Fly to TRAPPIST-1"
-            onPress={() => {
-              called.current = true;
-              trappist.send({ type: 'visit' });
-            }}
-          />
-          <Touch
-            spot={layout.mars}
-            size={FAR_PLACE}
-            label="Fly to Mars"
-            onPress={() => {
-              called.current = true;
-              mars.send({ type: 'visit' });
-            }}
-          />
-          <Touch
-            spot={layout.signal}
-            size={FAR_PLACE}
-            label="Fly to the lost pod"
-            onPress={() => {
-              called.current = true;
-              signal.send({ type: 'visit' });
-            }}
-          />
-          <Touch
-            spot={layout.sun}
-            size={FAR_PLACE}
-            label="Fly to our Sun"
-            onPress={() => {
-              called.current = true;
-              sandbox.visit();
-            }}
-          />
-          <Crew
-            layout={layout}
-            saying={saying}
-            onTouch={(line) => {
-              called.current = true;
-              speak([line], AFTER_BELLS);
-            }}
-          />
-          <Machine
-            layout={layout}
-            onPress={() => {
-              called.current = true;
-              blaster.send({ type: 'visit' });
-            }}
-          />
-          <GrownUpsButton spot={layout.grownUps} onOpen={openForGrownUps} />
-        </>
-      )}
+      <Station
+        layout={layout}
+        deck={deck}
+        home={atStation}
+        covered={blaster.open}
+        saying={saying}
+        pilot={pilot}
+        pinned={mission.pinned}
+        pick={pick}
+        calling={nudge && atStation}
+        toDo={pickLine(pick, half)}
+        moonTrue={moonTrue}
+        woken={mission.woken}
+        counted={counted}
+        cheese={pilot ? cheese[pilot] : 0}
+        onFly={fly}
+        onPlay={() => {
+          called.current = true;
+          if (pilot) blaster.board(pilot);
+          else blaster.send({ type: 'visit' });
+        }}
+        onChoose={(one) => {
+          called.current = true;
+          setPilot(one);
+          speak([aboard[one], pickLine(pickFor(one), half)], AFTER_BELLS);
+        }}
+        onMoon={() => {
+          called.current = true;
+          chime(moonTrue ? 3 : 6);
+          setMoonTrue(!moonTrue);
+          speak([moonTrue ? moonLines.wide : moonLines.true], AFTER_BELLS);
+        }}
+        onCount={() => {
+          called.current = true;
+          countStars();
+        }}
+        onEgg={() => {
+          called.current = true;
+          chime(1);
+          speak([eggLine], AFTER_BELLS);
+        }}
+        onSay={(lines) => {
+          called.current = true;
+          speak(lines, AFTER_BELLS);
+        }}
+        onBeside={(earth) => {
+          if (earth && called.current) speak([earthLine], AFTER_BELLS);
+          callOnce();
+        }}
+        onGrownUps={openForGrownUps}
+      />
       {place && (
         <VisitControls
           // The key starts each puzzle with fresh buttons.
@@ -606,6 +638,7 @@ export function App() {
           blaster={blaster}
           calm={calm}
           novaSpeaks={saying?.who === 'nova'}
+          onSlow={() => setSlow(true)}
           onLeave={() => {
             blaster.send({ type: 'leave' });
             toStation();
@@ -629,18 +662,21 @@ export function App() {
           onPress={() => send({ type: mission.atlasOpen ? 'closeAtlas' : 'openAtlas' })}
         />
       )}
-      <Radio
-        spot={layout.radio}
-        saying={saying}
-        face={atStation ? null : (shown?.who ?? 'nova')}
-        onPress={() => {
-          called.current = true;
-          if (sandbox.open) sandbox.repeat();
-          else if (blaster.open) blaster.repeat();
-          else if (place) place.repeat();
-          else speak(lines);
-        }}
-      />
+      {/* On the deck they ask Nova herself. */}
+      {!atStation && (
+        <Radio
+          spot={layout.radio}
+          saying={saying}
+          face={shown?.who ?? 'nova'}
+          onPress={() => {
+            called.current = true;
+            if (sandbox.open) sandbox.repeat();
+            else if (blaster.open) blaster.repeat();
+            else if (place) place.repeat();
+            else speak(lines);
+          }}
+        />
+      )}
       <MusicSwitch
         spot={layout.music}
         choice={music}
@@ -651,6 +687,7 @@ export function App() {
           saveMusicChoice(choice);
         }}
       />
+      {slow && <SlowNote />}
       {forGrownUps && (
         <GrownUps
           woken={mission.woken}

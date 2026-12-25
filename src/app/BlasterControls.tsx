@@ -1,8 +1,8 @@
-import { useCallback, useRef } from 'react';
+import { type PointerEvent, useCallback, useRef } from 'react';
 import { goalOf } from '../game/blaster';
 import { pilots } from '../game/mission';
 import { Blaster } from '../scene/Blaster';
-import { ROCK } from '../scene/drift';
+import { ROCK, touchedAt } from '../scene/drift';
 import { BADGE, type Layout, pilotLook } from '../scene/layout';
 import { BlasterHud, Logo } from './BlasterHud';
 import { Back, spotStyle, Touch } from './Controls';
@@ -43,11 +43,13 @@ type Props = {
   /** Nova is speaking. */
   novaSpeaks: boolean;
   onLeave: () => void;
+  /** This device is too slow for the picture. */
+  onSlow: () => void;
 };
 
 /** Nova Blaster, over everything else: its picture, the numbers, and the buttons on it. */
-export function BlasterControls({ layout, blaster, calm, novaSpeaks, onLeave }: Props) {
-  const { game, points, hint, send, onBlast, onStep } = blaster;
+export function BlasterControls({ layout, blaster, calm, novaSpeaks, onLeave, onSlow }: Props) {
+  const { game, points, hint, poke, send, touchBeside, onBlast, onStep } = blaster;
   const { stage, puzzle } = game;
   const field = useRef<HTMLDivElement>(null);
   /** The picture moves each button with its rock. */
@@ -61,17 +63,27 @@ export function BlasterControls({ layout, blaster, calm, novaSpeaks, onLeave }: 
   }, []);
   const upright = layout.height > layout.width;
   const dots = puzzle?.problem.dots === true;
+  const beside = ({ target, currentTarget, clientX, clientY }: PointerEvent<HTMLElement>) => {
+    if (!(target instanceof Element) || target.closest('button')) return;
+    const { left, top, width, height } = currentTarget.getBoundingClientRect();
+    const unit = Math.min(height / layout.height, width / layout.width);
+    const x = (clientX - left - width / 2) / unit;
+    const y = (top + height / 2 - clientY) / unit;
+    touchBeside({ spot: { x, y }, what: touchedAt({ x, y }, layout, stage === 'playing') });
+  };
 
   return (
     <div
       className="arcade"
       ref={field}
+      onPointerDown={beside}
+      data-answered={poke?.what}
       data-goal={puzzle ? goalOf(puzzle) : ''}
       data-shots={puzzle?.done ?? ''}
       data-points={points}
     >
       <Blaster
-        {...{ game, layout, calm, hint, onBlast, onStep }}
+        {...{ game, layout, calm, hint, poke, onBlast, onStep, onSlow }}
         onMove={move}
         onRefused={onLeave}
       />

@@ -36,9 +36,11 @@ const add = { op: 'add' } as const;
 const times = { op: 'times' } as const;
 
 /**
- * The order is that of the US Common Core: pairs to ten and to twenty, and three numbers (grade 1),
- * tens and two-digit numbers (grades 1 and 2), then multiplying (grade 3).
- * https://www.thecorestandards.org/Math/Content/1/introduction/
+ * The order is that of the US Common Core, read on 2026-12-25. Grade 1: to 20 (1.OA.C.6), three
+ * numbers (1.OA.A.2) and tens (1.NBT.C.4). Grade 2: two-digit numbers (2.NBT.B.5). Grade 3:
+ * multiplying (3.OA.C.7). Three rocks with taking away is ours. New levels come only at the end,
+ * because a saved try names its level by number.
+ * https://www.thecorestandards.org/Math/Content/1/OA/ and .../2/NBT/ and .../3/OA/
  */
 const grant: WaveProblem[][] = [
   steady([10, 9, 8], add),
