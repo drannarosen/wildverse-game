@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { type Bells, bellsStep } from '../game/bells';
+import { answerIn, type Blaster, blasterStep, goalOf, newWave } from '../game/blaster';
 import { carefulMove } from '../game/careful';
 import { type ForgeEvent, forgeStep, MOST_LOADED, missing, newForge } from '../game/forge';
 import { climbOf, marsStep, newClimb } from '../game/heights';
@@ -12,6 +13,15 @@ import { fits, signalStep } from '../game/sounds';
 import { newVisit } from '../game/visit';
 import { newLadder } from '../learning/ladder';
 import { everyBellLine, flyToBells, linesForBells, listen } from './bellLines';
+import { blasterLevels } from './blasterLevels';
+import {
+  askAboutWave,
+  everyBlasterLine,
+  lineAboutSlip,
+  lineBetween,
+  linesForBlaster,
+  startBlaster,
+} from './blasterLines';
 import { levelsOf } from './forgeLevels';
 import { askAbout, everyLapLine, flyToWorlds, linesForWorlds } from './lapLines';
 import { crew, type Line, type Speaker } from './line';
@@ -234,9 +244,53 @@ test('whatever the boys do, the crew has a line for it', () => {
     ...everyMarsLine,
     ...everySignalLine,
     ...everySunLine,
+    ...everyBlasterLine,
   ].map((line) => line.id);
   const never = everyLine.filter(({ id }) => !heard.has(id) && !byApp.includes(id));
   expect(never.map((line) => line.id)).toEqual([]);
+});
+
+test('whatever the boys do at Nova Blaster, the crew has a line for it', () => {
+  const heard = new Set<Line>([
+    ...Object.values(startBlaster),
+    lineBetween(1),
+    lineBetween(2),
+  ] as Line[]);
+  // Each kind of sum there is, at any level.
+  for (const problem of blasterLevels.hayes.flat()) heard.add(askAboutWave(newWave(problem, 1)));
+  for (let seed = 0; seed < 40; seed++) {
+    const random = seededRandom(seed);
+    const pilot = pilots[seed % 2] ?? 'hayes';
+    let game: Blaster = blasterStep(newVisit(seed), { type: 'visit' });
+    if (seed % 4 > 1) {
+      const at = { ...newLadder, level: 6 };
+      game = blasterStep(game, {
+        type: 'resume',
+        ladders: { hayes: at, grant: at },
+        flights: seed,
+      });
+    }
+    for (let turn = 0; turn < 600; turn++) {
+      for (const line of linesForBlaster(game)) heard.add(line);
+      const { puzzle, stage } = game;
+      if (stage !== 'playing' || !puzzle) {
+        game = blasterStep(game, { type: 'choose', pilot });
+        continue;
+      }
+      const slip = lineAboutSlip(puzzle);
+      if (slip) heard.add(slip);
+      if (puzzle.outcome === 'right') game = blasterStep(game, { type: 'next' });
+      else {
+        const answer = answerIn(puzzle.rocks, puzzle.problem, goalOf(puzzle)) ?? [];
+        const from = random() < 0.8 ? answer : puzzle.rocks;
+        const id = from[Math.floor(random() * from.length)]?.id ?? 0;
+        game = blasterStep(game, { type: 'touch', id });
+      }
+    }
+  }
+  expect(new Set([...heard].map(({ id }) => id))).toEqual(
+    new Set(everyBlasterLine.map(({ id }) => id)),
+  );
 });
 
 test('whatever the boys do at Jupiter, the crew has a line for it', () => {

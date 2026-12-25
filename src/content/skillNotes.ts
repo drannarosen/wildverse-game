@@ -41,6 +41,18 @@ const letters = [
   'hear the middle sound when another word starts the same',
 ];
 
+const totals = [
+  'find numbers that make 8, 9 or 10',
+  'find numbers that make up to 17, in his head',
+  'make a number with exactly three others',
+  'put tens together, up to 100',
+  'take away to come to a number, such as 14 and minus 6',
+  'add numbers like 26 and 14, whose ones make ten',
+  'add and take away with three numbers',
+  'multiply small numbers, up to 20',
+  'multiply numbers up to 9 times 9',
+];
+
 const steps = [
   {
     upTo: 2,
@@ -74,6 +86,20 @@ const listening = [
   {
     upTo: 99,
     idea: 'Say a short word slowly, like a robot: c, a, t. He says it fast. Then he is the robot.',
+  },
+];
+const pairs = [
+  {
+    upTo: 3,
+    idea: 'Lay out playing cards from ace to nine. Take turns to pick up any that make ten.',
+  },
+  {
+    upTo: 9,
+    idea: 'Each of you turns over three cards. Add or take away: who can make a number nearest to ten?',
+  },
+  {
+    upTo: 99,
+    idea: 'Look for rows of things to multiply: eggs in a box, panes in a window, squares of chocolate.',
   },
 ];
 /** The same ideas for a list of levels that begins further on. */
@@ -212,6 +238,25 @@ export const skillNotes: Record<Skill, Record<Attempt['pilot'], Notes>> = {
       levels: letters,
       // A rhyme is only his first level here, and his second is about first sounds.
       together: after(4, listening).map((one, i) => (i === 0 ? { ...one, upTo: 1 } : one)),
+    },
+  },
+  totals: {
+    hayes: {
+      place: 'Nova Blaster',
+      about: 'numbers that make a number',
+      levels: [
+        'put dots together to make 3 or 4',
+        'put dots together to make 5 or 6',
+        'find numbers that make 5, 6 or 7',
+        ...totals,
+      ],
+      together: pairs,
+    },
+    grant: {
+      place: 'Nova Blaster',
+      about: 'numbers that make a number',
+      levels: totals,
+      together: after(3, pairs),
     },
   },
 };

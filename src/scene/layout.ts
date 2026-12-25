@@ -34,6 +34,8 @@ export const FAR_ORION = 0.18;
 export const GROWN_UPS = 0.2;
 /** One of the pets at Nova Station. Each looks a little larger than the part that answers. */
 export const PET = 0.19;
+/** The arcade machine beside them. */
+export const MACHINE = 0.2;
 /** Our Moon looks smaller than this too. */
 export const MOON = 0.16;
 /** How far a bell hangs below the orbit. */
@@ -121,6 +123,9 @@ export type Layout = {
   grownUps: Spot;
   /** The pets at the station: Sophie, Nova in the middle, and Darcy. */
   pets: (index: number) => Spot;
+  /** Nova Blaster, the arcade machine at the station, and how its screen is laid out. */
+  machine: Spot;
+  blaster: Arcade;
   /** Our Sun from the station, and how its planets are laid out once there. */
   sun: Spot;
   space: Space;
@@ -152,6 +157,18 @@ export type Layout = {
   found: (index: number) => Spot;
   /** How wide the words at the bottom may be: between the pilots' badges, and without them. */
   caption: { badges: number; alone: number };
+};
+
+/** The screen of Nova Blaster: mice above, asteroids in seven lanes, and the ship below. */
+export type Arcade = {
+  /** Where the asteroid of each lane hangs: high and low in turn, so that there is room for all. */
+  rock: (index: number) => Spot;
+  /** The ship with the gold number, the sum beside or above it, and the points. */
+  gun: Spot;
+  sum: Spot;
+  points: Spot;
+  /** The middle of the row of mice. */
+  mice: Spot;
 };
 
 /** The line of beats, with a lane for each world's laps and the numbers below. */
@@ -248,6 +265,15 @@ export const wide: Layout = {
   line: { start: -0.58, step: 0.0495, middle: -0.115, lane: 0.045, numbers: -0.205 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.36 - 0.08, y: -0.33 }),
   less: (index, count) => ({ x: (index - (count - 1) / 2) * 0.36 + 0.08, y: -0.33 }),
+  machine: { x: 0.2, y: -0.215 },
+  blaster: {
+    // The three high ones stay clear of the buttons in the corners.
+    rock: (index) => ({ x: (index - 3) * 0.18, y: index % 2 ? 0.165 : 0.01 }),
+    gun: { x: 0, y: -0.27 },
+    sum: { x: -0.43, y: -0.27 },
+    points: { x: 0.4, y: -0.27 },
+    mice: { x: 0.09, y: 0.4 },
+  },
   sun: { x: -0.25, y: 0.369 },
   space: { middle: { x: 0, y: 0.06 }, across: 0.5, flat: 0.6 },
   signal: { x: -0.14, y: 0.02 },
@@ -329,6 +355,14 @@ export const tall: Layout = {
   line: { start: -0.5, step: 0.0435, middle: -0.075, lane: 0.055, numbers: -0.185 },
   give: (index, count) => ({ x: (index - (count - 1) / 2) * 0.3, y: -0.33 }),
   less: (index, count) => ({ x: (index - (count - 1) / 2) * 0.3, y: -0.49 }),
+  machine: { x: 0.3, y: -0.09 },
+  blaster: {
+    rock: (index) => ({ x: (index - 3) * 0.158, y: index % 2 ? 0.24 : 0.0 }),
+    gun: { x: 0, y: -0.49 },
+    sum: { x: 0, y: -0.215 },
+    points: { x: 0.36, y: -0.44 },
+    mice: { x: 0, y: 0.51 },
+  },
   sun: { x: -0.1, y: 0.569 },
   space: { middle: { x: 0, y: 0.13 }, across: 0.5, flat: 0.8 },
   signal: { x: 0.1, y: 0.05 },

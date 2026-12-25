@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { blasterLevels } from '../content/blasterLevels';
 import { levelsOf } from '../content/forgeLevels';
 import { heightLevels } from '../content/marsLevels';
 import { lapsLevels, ringLevels } from '../content/rhythmLevels';
@@ -33,6 +34,7 @@ test('every level has its own words, and something to do together', () => {
       multiples: lapsLevels[pilot].length,
       heights: heightLevels[pilot].length,
       sounds: soundLevels[pilot].length,
+      totals: blasterLevels[pilot].length,
     };
     for (const [skill, count] of Object.entries(counts)) {
       const { levels, together } = skillNotes[skill as keyof typeof counts][pilot];
@@ -101,4 +103,10 @@ test('each kind of problem can be said in words', () => {
   );
   const pod = { skill: 'sounds', part: 'rhyme', word: 'moon', choices: ['mug', 'spoon', 'key'] };
   expect(said(pod)).toBe('the rhyme of moon and spoon');
+  const totals = { skill: 'totals', op: 'add', goal: 10, rocks: [7, 3, 5] };
+  expect(said(totals)).toBe('numbers that make 10');
+  expect(said({ ...totals, slots: 2, rocks: [14, -4] })).toBe(
+    'two numbers that make 10, with taking away',
+  );
+  expect(said({ ...totals, op: 'times', goal: 12 })).toBe('numbers that multiply to 12');
 });

@@ -1,6 +1,7 @@
 import { type Forge, isCounting, isFull, MOST_LOADED, newForge, sum } from '../game/forge';
 import { allFused, brotherOf, type Mission, pilotSkill, pilots, toPin } from '../game/mission';
 import { everyBellLine } from './bellLines';
+import { everyBlasterLine } from './blasterLines';
 import { type Level, levelsOf } from './forgeLevels';
 import { everyLapLine } from './lapLines';
 import { type Line, say } from './line';
@@ -417,6 +418,7 @@ export const everyLine: Line[] = (() => {
     ...everyMarsLine,
     ...everySignalLine,
     ...everySunLine,
+    ...everyBlasterLine,
     pictureComing,
     pictureGone,
     gaps,
@@ -441,6 +443,7 @@ export const placeLines = {
   mars: everyMarsLine,
   signal: everySignalLine,
   sun: everySunLine,
+  blaster: everyBlasterLine,
 };
 
 /**

@@ -38,8 +38,13 @@ Each is a reusable game that gets deeper for years, set inside the story.
    - *First:* rhymes, first sounds, sounds of the letters in his name.
    - *Then:* blend and build three-letter words, then digraphs, then short decodable messages from Nova.
    - The single letter sounds are recorded by a person ("mmm", not "muh"). Developers of phonics apps report that synthetic voices add an extra vowel, which breaks blending. This is one short recording session, needed in Phase 3. Letter order should match what a boy is taught at school.
-3. **Dinosaur Rescue** (sorting, comparing, measuring, patterns).
-4. **Cosmic Sandbox** (real gravity; cause and effect, prediction). A boy throws a world and sees which of three ways it goes.
+3. **Nova Blaster** (quick sums; built 2026-12-24). An arcade machine at Nova Station. Rocks that make the gold number together blow up.
+   - *Hayes:* counts dots to 3, then to 6, then digits to 7. After that, Grant's levels.
+   - *Grant:* make 8 to 10; 11 to 17; exactly three rocks; tens to 100; one rock takes away; two-digit sums to 60; three rocks with taking away; multiplying to 20, then to 72.
+   - The order is mine, after the Common Core grades as I remember them. His first games find where he starts.
+   - *Later, if he likes it:* rocks that split into equal parts, for dividing.
+4. **Dinosaur Rescue** (sorting, comparing, measuring, patterns).
+5. **Cosmic Sandbox** (real gravity; cause and effect, prediction). A boy throws a world and sees which of three ways it goes.
    Later he asks "What if?": he doubles, halves or removes the Sun or a planet, guesses, and watches.
 
 ## Adapting over the years
@@ -57,6 +62,9 @@ Each is a reusable game that gets deeper for years, set inside the story.
 
 - [*Zombie Division* study](https://eric.ed.gov/?id=EJ922627)
 - [GraphoGame meta-analysis](https://eric.ed.gov/?id=EJ1238280)
+- [A game with the math inside, 97 children aged 7 and 8, not randomised](https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2019.00118/full)
+- [Knowledge Battle, 134 first graders, randomised, paid for by its maker](https://www.mdpi.com/2227-7080/5/2/30)
+- [Math Blaster of 1993](https://en.wikipedia.org/wiki/Math_Blaster_Episode_I:_In_Search_of_Spot)
 - [early math guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/18)
 - [reading guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/21)
 - [elementary math guide](https://ies.ed.gov/ncee/wwc/PracticeGuide/26)

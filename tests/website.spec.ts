@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
+import { brightness } from './play';
 
 /**
  * A stand-in for the website, which can put a sign-in page in front of the game, as Cloudflare
@@ -181,9 +182,10 @@ test('after one visit the whole game is on the device, and plays without the int
 test('Nova Station and the star come first, in at most 10 MB, and no sound or map is sent twice', async ({
   page,
 }) => {
-  // Hold back what only other places need, the sharp maps, and the badges for a first star.
+  // Hold back what only other places need, the picture of Nova Blaster, the icons,
+  // the sharp maps, and the badges for a first star.
   const away =
-    /\/(io|bells|worlds|sun|clouds-sharp|ground-sharp|award)-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/thing-|\/audio\/\w+\/(mars|signal|word)-/;
+    /\.png$|\/(io|bells|worlds|sun|clouds-sharp|ground-sharp|award)-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/thing-|\/assets\/picture-|\/audio\/\w+\/(mars|signal|word|blaster)-/;
   reachable = (path) => !away.test(path);
   await firstPart(page);
   const total = () => sent.reduce((sum, { size }) => sum + size, 0) / 1e6;
@@ -337,4 +339,26 @@ test('it can be put on the Home Screen, with its own icon', async ({ page }) => 
 test('an iPad on the same Wi-Fi can open the game by the name of the Mac', async ({ request }) => {
   const answer = await request.get('/', { headers: { host: 'some-mac.local:4173' } });
   expect(await answer.text()).toContain('<title>Wildverse');
+});
+
+test('Nova Blaster plays without the internet, though its picture comes later', async ({
+  page,
+  context,
+}) => {
+  await visit(page);
+  await close(site);
+  const offline = await reopen(page, context);
+  await offline.getByRole('button', { name: 'Play Nova Blaster', exact: true }).click();
+  await offline.getByRole('button', { name: 'Play Nova Blaster as Grant', exact: true }).click();
+  await expect(offline.locator('.arcade .rock')).toHaveCount(7);
+  await expect.poll(() => brightness(offline, 'below')).toBeGreaterThan(15);
+});
+
+test('if the picture of Nova Blaster cannot come, he is back at Nova Station', async ({ page }) => {
+  reachable = (path) => !path.startsWith('/assets/picture-');
+  await firstPart(page);
+  const machine = page.getByRole('button', { name: 'Play Nova Blaster', exact: true });
+  await machine.click();
+  await expect(page.locator('.arcade')).toHaveCount(0);
+  await expect(machine).toBeVisible();
 });

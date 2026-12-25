@@ -17,7 +17,7 @@ export default defineConfig({
     {
       // The scenes whose layout differs when an iPad is held upright.
       name: 'upright',
-      grep: /Nova Station|both brothers fly|climbs|the atlas opens|bells|laps|Mars|pod|sandbox/,
+      grep: /Nova Station|Nova Blaster|both brothers fly|climbs|the atlas opens|bells|laps|Mars|pod|sandbox/,
       use: { browserName: 'webkit', viewport: { width: 820, height: 1180 }, hasTouch: true },
     },
     {

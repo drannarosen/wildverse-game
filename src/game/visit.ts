@@ -36,7 +36,8 @@ export type VisitEvent =
 export type Rules<P, S extends Puzzle<P>, E> = {
   /** Each boy's problems, easiest level first. */
   levels: Record<PilotId, P[][]>;
-  begin: (problem: P) => S;
+  /** `seed` is for a place where chance goes on during a puzzle. */
+  begin: (problem: P, seed: number) => S;
   step: (puzzle: S, event: E) => S;
 };
 
@@ -81,7 +82,7 @@ export function visitStep<P, S extends Puzzle<P>, E extends { type: string }>(
     const seed = visit.seed + 1;
     const random = seededRandom(seed);
     const level = levelFor(ladders[who], round, random);
-    const puzzle = rules.begin(pick(rules.levels[who], level, random, last));
+    const puzzle = rules.begin(pick(rules.levels[who], level, random, last), seed);
     return { ...visit, seed, stage: 'playing', pilot: who, round, level, puzzle };
   };
   // The compiler cannot see that a puzzle's own events have other names than these.

@@ -2,6 +2,7 @@ import { type Skill, skillNotes } from '../content/skillNotes';
 import { type Attempt, attemptSchema } from '../learning/attempt';
 import { type Ladder, newLadder } from '../learning/ladder';
 import { bellProgressFrom, bellTryRight } from './bells';
+import { blasterProgressFrom, blasterTryRight } from './blaster';
 import { sum } from './forge';
 import { heightProgressFrom, heightTryRight } from './heights';
 import { lapsProgressFrom, lapsTryRight } from './laps';
@@ -67,6 +68,12 @@ export function inWords(one: Attempt): string {
       };
       return `${what[one.part]} of ${one.word} and ${answer}`;
     }
+    case 'totals': {
+      const { op, goal, slots, rocks } = one;
+      if (op === 'times') return `numbers that multiply to ${goal}`;
+      const numbers = slots === 3 ? 'three numbers' : slots ? 'two numbers' : 'numbers';
+      return `${numbers} that make ${goal}${rocks.some((n) => n < 0) ? ', with taking away' : ''}`;
+    }
   }
 }
 
@@ -84,6 +91,8 @@ function solved(one: Attempt): boolean {
       return heightTryRight(one);
     case 'sounds':
       return soundTryRight(one);
+    case 'totals':
+      return blasterTryRight(one);
   }
 }
 
@@ -101,6 +110,7 @@ export function reportOn(pilot: PilotId, rows: unknown[]): SkillReport[] {
     multiples: lapsProgressFrom(all).ladders[pilot],
     heights: heightProgressFrom(all).ladders[pilot],
     sounds: soundProgressFrom(all).ladders[pilot],
+    totals: blasterProgressFrom(all).ladders[pilot],
   };
   const mine = all.filter((one) => one.pilot === pilot && !('together' in one && one.together));
   const skills = [...new Set(mine.map(({ skill }) => skill).reverse())];

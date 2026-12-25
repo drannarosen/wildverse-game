@@ -57,17 +57,20 @@ import { COUNT_SECONDS } from '../scene/SmallOrion';
 import { FIELD_OF_VIEW, OUTSIDE, World } from '../scene/World';
 import { AtlasButton } from './AtlasButton';
 import { BellControls } from './BellControls';
+import { BlasterControls } from './BlasterControls';
 import { ClimbControls } from './ClimbControls';
 import { Back, Controls, Touch } from './Controls';
 import { Crew } from './Crew';
 import { GrownUps, GrownUpsButton } from './GrownUps';
 import { bellGame, heightGame, lapGame, soundGame } from './games';
 import { LapControls } from './LapControls';
+import { Machine } from './Machine';
 import { MusicSwitch } from './MusicSwitch';
 import { Picture } from './Picture';
 import { cast, Radio } from './Radio';
 import { SignalControls } from './SignalControls';
 import { SunControls } from './SunControls';
+import { useBlaster } from './useBlaster';
 import { useSandbox } from './useSandbox';
 import { useVisit } from './useVisit';
 import { VisitControls } from './VisitControls';
@@ -134,15 +137,18 @@ export function App() {
   const mars = useVisit(heightGame, saying, keep);
   const signal = useVisit(soundGame, saying, keep);
   const sandbox = useSandbox(layout, saying, calm);
+  const blaster = useBlaster(saying, keep, music);
   const visits = { jupiter, trappist, mars, signal };
   const place = Object.values(visits).find(({ visit }) => visit.stage !== 'away');
-  const elsewhere = place !== undefined || sandbox.open;
+  const elsewhere = place !== undefined || sandbox.open || blaster.open;
   const atStar = !docked && !elsewhere;
   const away = sandbox.open
     ? 'sun'
-    : (['jupiter', 'trappist', 'mars', 'signal'] as const).find(
-        (name) => visits[name].visit.stage !== 'away',
-      );
+    : blaster.open
+      ? 'blaster'
+      : (['jupiter', 'trappist', 'mars', 'signal'] as const).find(
+          (name) => visits[name].visit.stage !== 'away',
+        );
   /** Not on the way back from another place either. */
   const atStation =
     docked &&
@@ -153,7 +159,9 @@ export function App() {
   const home = atStar && starThere;
   const lines = sandbox.open
     ? sandbox.lines
-    : (place?.lines ?? (docked ? stationLines : linesFor(mission)));
+    : blaster.open
+      ? blaster.lines
+      : (place?.lines ?? (docked ? stationLines : linesFor(mission)));
   /** The ship is at the star and nobody is in it. */
   const outside = home && !arrived && (mission.stage === 'sky' || mission.stage === 'awake');
   // With the sound off, the last line stands: it says what to do.
@@ -175,7 +183,10 @@ export function App() {
   const { ladders, woken } = mission;
   useEffect(() => loadLines(linesSoon({ ladders, woken })), [ladders, woken]);
   useEffect(() => loadLines(away ? placeLines[away] : []), [away]);
-  useEffect(() => hearLayers(atStar ? layersOf(mission) : layersAway), [mission, atStar]);
+  useEffect(() => {
+    // The arcade machine makes its own music.
+    hearLayers(blaster.open ? [] : atStar ? layersOf(mission) : layersAway);
+  }, [mission, atStar, blaster.open]);
   useEffect(() => chooseMusic(music), [music]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the save is read once, at the start.
@@ -190,6 +201,7 @@ export function App() {
         trappist.resume(lapsProgressFrom(saved));
         mars.resume(heightProgressFrom(saved));
         signal.resume(soundProgressFrom(saved));
+        blaster.resume(saved);
       })
       .catch(notSaved);
   }, []);
@@ -372,12 +384,13 @@ export function App() {
     <main
       data-stage={mission.stage}
       data-at={atStation ? 'station' : home ? 'star' : 'elsewhere'}
-      data-round={place?.visit.round ?? mission.round}
+      data-round={(blaster.open ? blaster.game : place?.visit)?.round ?? mission.round}
       data-jupiter={jupiter.visit.stage}
       data-trappist={trappist.visit.stage}
       data-mars={mars.visit.stage}
       data-signal={signal.visit.stage}
       data-sun={sandbox.open ? 'open' : 'away'}
+      data-blaster={blaster.game.stage}
       data-thrown={sandbox.thrown}
       data-changed={sandbox.changed.map(({ name, times }) => `${name} ${times}`).join(', ')}
       style={
@@ -391,6 +404,8 @@ export function App() {
       <Picture
         camera={{ position: [0, 0, OUTSIDE], fov: FIELD_OF_VIEW, near: 0.02 }}
         dpr={[1, 2]}
+        // Nobody sees the station behind the arcade machine, so it need not be drawn.
+        frameloop={blaster.open ? 'never' : 'always'}
         onLost={() => {
           setArrived(false);
           setStarThere(false);
@@ -539,6 +554,13 @@ export function App() {
               speak([line], AFTER_BELLS);
             }}
           />
+          <Machine
+            layout={layout}
+            onPress={() => {
+              called.current = true;
+              blaster.send({ type: 'visit' });
+            }}
+          />
           <GrownUpsButton spot={layout.grownUps} onOpen={openForGrownUps} />
         </>
       )}
@@ -549,7 +571,7 @@ export function App() {
           layout={layout}
           visit={place.visit}
           there={place.there}
-          doing={away && away !== 'sun' ? doingAt[away] : ''}
+          doing={away && away in doingAt ? doingAt[away as keyof typeof doingAt] : ''}
           onLeave={() => {
             place.send({ type: 'leave' });
             toStation();
@@ -578,6 +600,18 @@ export function App() {
           )}
         </VisitControls>
       )}
+      {blaster.open && (
+        <BlasterControls
+          layout={layout}
+          blaster={blaster}
+          calm={calm}
+          novaSpeaks={saying?.who === 'nova'}
+          onLeave={() => {
+            blaster.send({ type: 'leave' });
+            toStation();
+          }}
+        />
+      )}
       <SunControls
         layout={layout}
         sandbox={sandbox}
@@ -602,6 +636,7 @@ export function App() {
         onPress={() => {
           called.current = true;
           if (sandbox.open) sandbox.repeat();
+          else if (blaster.open) blaster.repeat();
           else if (place) place.repeat();
           else speak(lines);
         }}

@@ -123,6 +123,20 @@ canvas {
   }
 }
 
+/* An empty place, until the cheese is there. */
+@keyframes keep {
+  from {
+    fill: rgb(150 140 220 / 0.14);
+    stroke: rgb(170 160 255 / 0.4);
+  }
+
+  1% {
+    transform: scale(1.7);
+    fill: #ffc93a;
+    stroke: #7a4600;
+  }
+}
+
 @keyframes arrive {
   from {
     scale: 0;
@@ -660,4 +674,285 @@ main:has(.badge) .caption {
 .for-grown-ups .said {
   min-height: 1.4em;
   color: #8df0b2;
+}
+
+/* Nova Blaster, over the whole game. */
+.arcade {
+  position: fixed;
+  inset: 0;
+  background: #04030c;
+  --gold: #ffd45e;
+  --glass: rgb(20 16 48 / 0.62);
+  --edge: rgb(170 160 255 / 0.32);
+  font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.arcade-picture,
+.arcade-picture canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Darker corners, and a dark floor for the numbers and the crew's words. */
+.arcade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, transparent 58%, rgb(2 1 10 / 0.55)),
+    linear-gradient(transparent 66%, rgb(3 2 14 / 0.72));
+  pointer-events: none;
+}
+
+/* The picture swells for a rock that was touched, so the button needs no light of its own. */
+.rock {
+  font: inherit;
+}
+
+.rock:not([data-here]) {
+  pointer-events: none;
+}
+
+.rock::after {
+  content: none;
+}
+
+/* Its number comes nearer together with the rock. */
+.rock .number {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: #fff;
+  font-size: calc(var(--unit) * 0.088);
+  letter-spacing: -0.02em;
+  scale: var(--near, 0);
+  opacity: calc(var(--near, 0) * 2 - 0.7);
+  -webkit-text-stroke: calc(var(--unit) * 0.011) rgb(9 7 24 / 0.88);
+  paint-order: stroke fill;
+  text-shadow: 0 calc(var(--unit) * 0.004) calc(var(--unit) * 0.012) rgb(4 3 14 / 0.9);
+  transition: color 0.12s;
+}
+
+.rock[data-long="true"] .number {
+  font-size: calc(var(--unit) * 0.074);
+}
+
+.rock[data-minus="true"] .number {
+  color: #ffd9c9;
+}
+
+.rock[aria-pressed="true"] .number {
+  color: var(--gold);
+}
+
+.rock .dots {
+  width: 62%;
+  height: 62%;
+  fill: currentcolor;
+  stroke: rgb(9 7 24 / 0.88);
+  stroke-width: 7;
+  paint-order: stroke fill;
+}
+
+.hud {
+  position: absolute;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gold-number {
+  color: var(--gold);
+  font-size: calc(var(--unit) * 0.098);
+  letter-spacing: -0.03em;
+  text-shadow: 0 0 calc(var(--unit) * 0.03) rgb(255 170 40 / 0.75);
+}
+
+.gold-number[data-long="true"] {
+  font-size: calc(var(--unit) * 0.082);
+}
+
+/* The sum, as glass plates that fill up. All its lengths go with its letters. */
+.sum {
+  gap: 0.2em;
+  color: #dcd8f5;
+  font-size: calc(var(--unit) * 0.05);
+}
+
+.sum[data-many="true"] {
+  font-size: calc(var(--unit) * 0.041);
+}
+
+.sum .plate {
+  display: grid;
+  place-items: center;
+  min-width: 1.45em;
+  height: 1.45em;
+  padding: 0 0.2em;
+  box-sizing: border-box;
+  border: calc(var(--unit) * 0.0024) solid var(--edge);
+  border-radius: 0.4em;
+  background: var(--glass);
+  color: #fff;
+}
+
+.sum .plate[data-empty="true"] {
+  border-style: dashed;
+  background: rgb(20 16 48 / 0.3);
+}
+
+.sum .plate[data-minus="true"] {
+  border-color: #ff8a70;
+  color: #ffd9c9;
+}
+
+.sum[data-went="hit"] {
+  color: var(--gold);
+}
+
+.sum[data-went="hit"] .plate {
+  border-color: var(--gold);
+  background: rgb(120 74 8 / 0.55);
+  color: #fff3cf;
+}
+
+.sum[data-went="slip"],
+.sum[data-went="slip"] .plate {
+  border-color: #ff7d6b;
+  color: #ffb3a6;
+}
+
+.points {
+  flex-direction: column;
+  gap: calc(var(--unit) * 0.006);
+  color: #eef0ff;
+  font-size: calc(var(--unit) * 0.052);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.points .kept {
+  display: flex;
+  gap: calc(var(--unit) * 0.011);
+}
+
+.cheese {
+  width: calc(var(--unit) * 0.046);
+  fill: #ffc93a;
+  stroke: #7a4600;
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.cheese[data-have="false"] {
+  fill: rgb(150 140 220 / 0.14);
+  stroke: rgb(170 160 255 / 0.4);
+}
+
+/* The name of the game, drawn in our own letters, so that it is the same everywhere. */
+.logo {
+  position: absolute;
+  translate: -50% -50%;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  filter: drop-shadow(0 0 calc(var(--unit) * 0.022) rgb(255 70 160 / 0.55));
+}
+
+/* Nova flies the ship herself, until a pilot takes over. */
+.arcade .aboard {
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.aboard svg.pet {
+  width: 100%;
+  height: 100%;
+}
+
+.start text {
+  stroke: none;
+  text-anchor: middle;
+  font:
+    700 19px ui-rounded,
+    system-ui,
+    sans-serif;
+}
+
+/* Its drawing stands out over the round part that answers. */
+.cabinet {
+  position: absolute;
+  inset: -12%;
+  width: 124%;
+  height: 124%;
+  stroke-width: 11;
+}
+
+.cabinet text {
+  fill: #2c1a66;
+  text-anchor: middle;
+  font:
+    800 34px ui-rounded,
+    system-ui,
+    sans-serif;
+}
+
+.cabinet .small {
+  fill: #fff;
+  font-size: 28px;
+}
+
+.cabinet .lines {
+  stroke-width: 6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arcade {
+    animation: open 0.5s ease-out;
+  }
+
+  .logo {
+    animation: arrive 0.9s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+  }
+
+  /* The next gold number. */
+  .gold-number b[data-next="true"] {
+    animation: arrive 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+  }
+
+  .sum .plate:not([data-empty="true"]) {
+    animation: arrive 0.22s cubic-bezier(0.2, 1.7, 0.4, 1);
+  }
+
+  .cheese[data-have="true"] {
+    animation: keep 0.4s cubic-bezier(0.2, 1.8, 0.4, 1) var(--home) backwards;
+  }
+
+  .cabinet {
+    animation: drift 3.7s ease-in-out infinite alternate;
+  }
+
+  .cabinet .lines {
+    animation: talk 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes open {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
 }

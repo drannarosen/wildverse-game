@@ -89,6 +89,21 @@ const soundTry = anyTry.extend({
   finished: z.enum(['flight']).nullable(),
 });
 
+/** One shot or slip at Nova Blaster, the arcade machine. `misses` counts slips at this gold number. */
+const blasterTry = anyTry.extend({
+  skill: z.literal('totals'),
+  op: z.enum(['add', 'times']),
+  goal: z.number().int().positive(),
+  slots: z.number().int().positive().optional(),
+  /** Every number that was on the screen, and those he joined. Below zero takes away. */
+  rocks: z.array(z.number().int()),
+  answer: z.array(z.number().int()),
+  /** Slips so far in this wave, and whether this shot was its last. */
+  slips: z.number().int().nonnegative(),
+  cleared: z.boolean(),
+  finished: z.enum(['flight']).nullable(),
+});
+
 /**
  * The list of these is the whole save: levels and the state of the star are worked out from it,
  * so a better way to choose levels can use the old history.
@@ -99,6 +114,7 @@ export const attemptSchema = z.discriminatedUnion('skill', [
   lapsTry,
   heightTry,
   soundTry,
+  blasterTry,
 ]);
 
 export type ForgeTry = z.infer<typeof forgeTry>;
@@ -106,4 +122,5 @@ export type BellTry = z.infer<typeof bellTry>;
 export type LapsTry = z.infer<typeof lapsTry>;
 export type HeightTry = z.infer<typeof heightTry>;
 export type SoundTry = z.infer<typeof soundTry>;
+export type BlasterTry = z.infer<typeof blasterTry>;
 export type Attempt = z.infer<typeof attemptSchema>;

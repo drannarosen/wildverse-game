@@ -30,9 +30,9 @@ const files: File[] = self.__WB_MANIFEST.map(({ url, revision }) => ({
 }));
 
 const soon = new Set(linesSoon(newMission(0)).map(({ who, id }) => at(`audio/${who}/${id}.m4a`)));
-/** What a new pilot needs: all but the icons, the sharp maps, the ground of Mars, the things for the pod, his badge, and the voices he will not hear yet. */
+/** What a new pilot needs: all but the icons, the sharp maps, the ground of Mars, the things for the pod, the picture of Nova Blaster, his badge, and the voices he will not hear yet. */
 const isFirst = ({ url }: File) =>
-  !/\.png$|\/\w+-sharp|\/award-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/thing-/.test(
+  !/\.png$|\/\w+-sharp|\/award-|\/mars-(globe|slopes|heights|elysium|olympus|hellas)-|\/thing-|\/assets\/picture-/.test(
     url,
   ) &&
   (soon.has(url) || !/\/audio\/(?!music\/)/.test(url));

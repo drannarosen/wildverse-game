@@ -8,6 +8,8 @@ knowledge, are scattered across the galaxy. Commander Nova recruits two pilots, 
 First story: **Nova and the Missing Dinosaur Eggs.** Star Forge ends with the first egg glowing in a star's light.
 Another egg drifts in a lost pod. Darcy has fixed its radio, so it can call out only one word.
 
+At the station stands **Nova Blaster**, an arcade machine. Nova made the game herself, and it is about her. In it, robot mice have stolen all the cheese.
+
 ## The cast
 
 | Character | Who | Voice |

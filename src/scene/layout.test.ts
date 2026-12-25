@@ -4,11 +4,13 @@ import { marsPlaces, placeNames } from '../content/marsPlaces';
 import { lapsLevels, ringLevels } from '../content/rhythmLevels';
 import { soundLevels } from '../content/soundLevels';
 import { trappist, trappistInner } from '../content/worlds';
+import { LANES } from '../game/blaster';
 import { type Problem, roomFor } from '../game/forge';
 import { RULERS } from '../game/heights';
 import { pilotSkill, pilots } from '../game/mission';
 import { BEATS } from '../game/rhythm';
 import { things } from '../game/sandbox';
+import { ROCK, SWAY } from './drift';
 import {
   ATLAS,
   AWARD,
@@ -28,6 +30,7 @@ import {
   GROWN_UPS,
   LOADED,
   layoutFor,
+  MACHINE,
   MOON,
   onLine,
   onOrbit,
@@ -72,6 +75,8 @@ test('nothing to touch is smaller than 2 cm on an 11-inch iPad, either way up', 
     FAR_STAR,
     MOON,
     PET,
+    MACHINE,
+    ROCK,
     LOADED,
   );
   for (const [across, down] of [
@@ -135,6 +140,7 @@ describe.each([
       { ...layout.orion, size: FAR_ORION, name: 'Orion' },
       { ...layout.grownUps, size: GROWN_UPS, name: 'the way for grown-ups' },
       ...[0, 1, 2].map((i) => ({ ...layout.pets(i), size: PET, name: `pet ${i}` })),
+      { ...layout.machine, size: MACHINE, name: 'the arcade machine' },
     ];
     expect(clashes(places)).toEqual([]);
   });
@@ -291,6 +297,30 @@ describe.each([
       // And the crew's words below everything.
       for (const { y } of things) expect(y - THING / 2).toBeGreaterThan(-layout.height / 2 + 0.13);
     }
+  });
+
+  test('at Nova Blaster no two rocks can touch, and none comes near another button', () => {
+    const { rock, gun, mice } = layout.blaster;
+    const always = [...corners, { ...leave, size: CORNER, name: 'leave' }];
+    const ships = pilots.map((pilot) => ({ ...badges[pilot], size: BADGE, name: pilot }));
+    expect(clashes([...always, ...ships])).toEqual([]);
+    const lanes = Array.from({ length: LANES }, (_, i) => i);
+    // Wherever they sway to.
+    for (const up of [-SWAY.up, SWAY.up]) {
+      for (const side of [-SWAY.side, SWAY.side]) {
+        const rocks = lanes.map((i) => ({
+          ...{ x: rock(i).x + side, y: rock(i).y + up },
+          ...{ size: ROCK, name: `rock ${i}` },
+        }));
+        expect(clashes([...always, ...rocks])).toEqual([]);
+      }
+    }
+    for (const i of lanes) {
+      expect(rock(i).y + SWAY.up + ROCK / 2).toBeLessThan(mice.y - 0.06);
+      expect(rock(i).y - SWAY.up - ROCK / 2).toBeGreaterThan(gun.y + 0.1);
+    }
+    // The crew's words are below the ship.
+    expect(gun.y - 0.09).toBeGreaterThan(-layout.height / 2 + 0.13);
   });
 
   test('no planet touches the next one on the starting line, or the star', () => {
